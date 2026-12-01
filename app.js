@@ -239,6 +239,24 @@
     <p class="muted" style="max-width:560px;margin:0 auto 20px">Preview the full experience — enter the platform as an investor, developer, legal partner or administrator.</p>
     <a class="btn primary" href="#/investor">Enter the platform ↗</a>
   </div></section>`; }
+  function partnersSection() {
+    const partners = [
+      { src: 'assets/partners/ag-mortgage.svg', name: 'AG Mortgage Bank', h: 38 },
+      { src: 'assets/partners/parallex.svg', name: 'Parallex Bank', h: 44 },
+      { src: 'assets/partners/fidelity.svg', name: 'Fidelity Bank', h: 44 }
+    ];
+    return `<section style="background:#fff;border-top:1px solid var(--line)"><div class="wrap center" style="padding:44px 22px">
+      <span class="eyebrow">Banking &amp; financial partners</span>
+      <h2 style="font-size:24px;margin:8px 0 6px">Working with established institutions</h2>
+      <p class="muted" style="max-width:600px;margin:0 auto 26px">CoDev works alongside licensed banks and mortgage institutions for escrow, milestone funding and secure settlement — so capital moves safely from inception to completion.</p>
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:18px">
+        ${partners.map(p => `<div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px 26px;min-width:190px;background:#fff">
+          <div style="height:48px;display:flex;align-items:center;justify-content:center"><img src="${p.src}" alt="${esc(p.name)}" loading="lazy" style="max-height:${p.h}px;max-width:200px;width:auto;object-fit:contain"></div>
+          <span class="tiny" style="font-weight:600;color:var(--ink2);letter-spacing:.02em">${esc(p.name)}</span>
+        </div>`).join('')}
+      </div>
+      <p class="tiny muted" style="margin-top:18px">Additional banking, escrow and mortgage partners are being onboarded.</p>
+    </div></section>`; }
 
   // ---- views (return HTML strings; data passed in) ----
   const V = {
@@ -260,7 +278,7 @@
         <p class="muted" style="margin:0">Every opportunity is verified and approved before it reaches the marketplace — trust before conversion.</p></div>
         <div class="grid g3">${opps.slice(0, 3).map(oppCard).join('') || empty('No verified opportunities yet.')}</div>
         <div class="center" style="margin-top:24px"><a class="btn" href="#/opportunities">View all opportunities →</a></div></section>
-      ${modelSection()}${trustSection()}${ctaSection()}`; },
+      ${modelSection()}${trustSection()}${partnersSection()}${ctaSection()}`; },
     opportunities(opps) { _opps = opps; return sec('All opportunities', 'Every listing here has been verified by our admin team. Filter by location or search as new developments are listed.', `${oppFilterBar(opps)}<div id="oppGrid">${oppGridHtml(opps)}</div>`); },
     opp(p, dstat) { if (!p) return sec('Not available', '', empty('This development is not available.'));
       const ms = p.milestones || []; _lb = p.images || [];
