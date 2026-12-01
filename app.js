@@ -989,7 +989,7 @@
       else if (path === 'edit') { const p = await db.properties.byId(arg); app.innerHTML = V.editListing(u, p); }
       else if (path === 'list') app.innerHTML = V.list(u, await db.properties.listMine());
       else if (path === 'investor') app.innerHTML = V.investor(u, await db.properties.listPublic());
-      else if (path === 'developer') app.innerHTML = V.developer(u, await db.properties.listMine());
+      else if (path === 'developer') { try { await auth.refreshProfile(); } catch {} app.innerHTML = V.developer(u, await db.properties.listMine()); }
       else if (path === 'account') app.innerHTML = V.account(u, await db.properties.listMine());
       else if (path === 'deals') { const p = arg ? await db.properties.byId(arg) : null; let txs = []; if (p) { try { txs = await db.transactions.listForProperty(p.id); } catch {} } app.innerHTML = V.deals(u, p, txs); }
       else if (path === 'activate') { const opps = await db.properties.listPublic(); app.innerHTML = V.home(opps, { opps: opps.length, devs: '—', investors: '—' }); if (!me()) openAuth('signup'); }

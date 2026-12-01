@@ -89,8 +89,33 @@ window.CODEV = (function () {
   const defaultMilestones = () => CFG.MILESTONE_TEMPLATE.map(m => ({ name: m.name, pct: m.pct, status: 'pending', targetDate: '', releasedDate: '' }));
 
   const SKEY = 'codev_sb_session';
-  const getSession = () => { try { return JSON.parse(localStorage.getItem(SKEY)); } catch { return null; } };
-  const setSession = (s) => s ? localStorage.setItem(SKEY, JSON.stringify(s)) : localStorage.removeItem(SKEY);
+  // Full session (may carry large base64 profile blobs, e.g. a developer brochure up to 5MB) lives in
+  // memory for this tab only. The PERSISTED copy is kept lean: storing the brochure in localStorage blew
+  // the mobile quota and broke sign-in ("setItem ... exceeded the quota"). Strip base64/oversized strings.
+  let memSession = null;
+  const leanProfile = (p) => {
+    if (!p || typeof p !== 'object') return p;
+    const out = {};
+    for (const k in p) { const v = p[k];
+      if (typeof v === 'string' && (v.slice(0, 5) === 'data:' || v.length > 20000)) continue; // drop base64/huge fields
+      out[k] = v; }
+    return out;
+  };
+  const persistSession = (obj) => {
+    let str; try { str = JSON.stringify(obj); } catch { return; }
+    try { localStorage.setItem(SKEY, str); return; } catch (e) {}
+    try { localStorage.removeItem(SKEY); localStorage.setItem(SKEY, str); return; } catch (e) {} // free the old value, retry
+    try { sessionStorage.setItem(SKEY, str); } catch (e) {} // last resort: keep sign-in working for this tab
+  };
+  const getSession = () => {
+    if (memSession) return memSession;
+    try { const v = localStorage.getItem(SKEY) || sessionStorage.getItem(SKEY); return v ? JSON.parse(v) : null; } catch { return null; }
+  };
+  const setSession = (s) => {
+    if (!s) { memSession = null; try { localStorage.removeItem(SKEY); } catch (e) {} try { sessionStorage.removeItem(SKEY); } catch (e) {} return; }
+    memSession = s;                                                      // full, in-memory (this tab)
+    persistSession(Object.assign({}, s, { profile: leanProfile(s.profile) })); // lean, durable, never throws
+  };
   const token = () => { const s = getSession(); return s && s.access_token; };
   const nowISO = () => new Date().toISOString();
 
