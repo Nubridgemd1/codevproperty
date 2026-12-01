@@ -90,9 +90,19 @@
 .opp-card .ph.cover-light .loc{color:var(--navy);background:rgba(255,255,255,.78)}
 .opp-card .ph .vb{position:absolute;right:10px;top:10px;z-index:2}
 .step-n{width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none}
+/* ===== Listing card standardisation — uniform cards regardless of content volume ===== */
+.grid.g3,.grid.g2{align-items:stretch}
+.opp-card{display:flex;flex-direction:column;height:100%}
+.opp-body{display:flex;flex-direction:column;flex:1;padding:16px}
+.opp-title{margin:2px 0 6px;font-size:19px;line-height:1.22;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:2.44em}
+.opp-summary{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;min-height:38px;margin:0 0 4px}
+.opp-foot{margin-top:auto}
+/* live character counter on the listing form */
+.cc{font-size:11.5px;color:var(--ink2);text-align:right;margin-top:3px;letter-spacing:.02em}
+.cc.over{color:#c0392b;font-weight:700}
 </style>
 
-<script src="data.js?v=37"></script>
-<script src="app.js?v=38"></script>
+<script src="data.js?v=38"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>

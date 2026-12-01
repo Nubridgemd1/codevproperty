@@ -3,6 +3,11 @@
   const { CFG, auth, db, fmtN, esc, unitIds } = window.CODEV;
   const fmtDate = (d) => { if (!d) return ''; const t = Date.parse(d); if (isNaN(t)) return d; return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 
+  // Live character counters for the listing forms (frontend limit + over-limit flag)
+  function cc(el, max, id) { const n = (el.value || '').length; const c = document.getElementById(id); if (c) { c.textContent = n.toLocaleString() + '/' + Number(max).toLocaleString(); c.classList.toggle('over', n > max); } }
+  // Summary/title are plain text: strip line breaks as the user types, then update the counter.
+  function ccPlain(el, max, id) { const v = el.value || ''; const v2 = v.replace(/[\r\n]+/g, ' '); if (v2 !== v) { const s = el.selectionStart; el.value = v2; try { el.setSelectionRange(s, s); } catch (e) {} } cc(el, max, id); }
+
   // ---- Assurance & verification documents ----
   const DOC_STATUS_LABEL = { awaiting: 'Awaiting submission', under_review: 'Under review', cleared: 'Verified', rejected: 'Action required' };
   const docStatusBadge = (st) => { const c = st === 'cleared' ? 'verified' : st === 'under_review' ? 'pending' : st === 'rejected' ? 'rejected' : 'role'; return `<span class="badge ${c}">${esc(DOC_STATUS_LABEL[st] || 'Awaiting submission')}</span>`; };
@@ -203,18 +208,18 @@
     const mu = mc ? window.CODEV.mapUrl(mc) : '';
     return `<div class="card opp-card${p.sold ? ' is-sold' : ''}">
     <div class="ph"${p.images && p.images[0] ? ' data-cover="1"' : ''} style="${coverBg(p)}">${p.sold ? '<span class="soldtag">SOLD</span>' : '<span class="vb badge verified">✓ Verified</span>'}<span class="loc">📍 ${esc(p.location)}</span></div>
-    <div style="padding:16px"><div class="small muted" style="font-weight:600">${esc(p.developer)}</div>
-      <h3 style="margin:2px 0 6px;font-size:19px">${esc(p.title)}</h3>
+    <div class="opp-body"><div class="small muted" style="font-weight:600">${esc(p.developer)}</div>
+      <h3 class="opp-title">${esc(p.title)}</h3>
       ${p.ref ? `<div class="tiny" style="font-family:monospace;color:var(--ink2);margin:0 0 4px">${esc(p.ref)}</div>` : ''}
       ${cardTypeHtml(p)}
       ${legalVerified(p) ? `<div style="margin:0 0 7px">${legalBadgeHtml(p)}</div>` : ''}
-      <p class="small muted" style="min-height:38px">${esc(p.summary)}</p>
+      <p class="opp-summary small muted">${esc(p.summary)}</p>
       ${mu ? `<a class="tiny" href="${mu}" target="_blank" rel="noopener" style="display:inline-block;margin:0 0 4px;color:var(--bronze);font-weight:600">📍 ${esc(window.CODEV.coordsLabel(mc))} — view on map</a>` : ''}
       ${fundingBar(p)}
-      <div class="spread" style="border-top:1px solid var(--line);padding-top:11px;margin-top:10px">
+      <div class="opp-foot"><div class="spread" style="border-top:1px solid var(--line);padding-top:11px;margin-top:10px">
         <div><div class="tiny muted">Participation from</div><div class="serif" style="color:var(--bronze);font-size:17px">${fmtN(p.priceFrom)}</div></div>
         <span class="tiny" style="font-weight:700;color:var(--navy)">${esc(p.stage)}</span></div>
-      <a class="btn sm" style="width:100%;justify-content:center;margin-top:12px" href="#/opp/${p.id}">View development →</a></div></div>`; }
+      <a class="btn sm" style="width:100%;justify-content:center;margin-top:12px" href="#/opp/${p.id}">View development →</a></div></div></div>`; }
   function funded(p) { return (p.milestones || []).filter(m => m.status === 'certified').reduce((n, m) => n + (Number(m.pct) || 0), 0); }
   function fundingBar(p) { const f = funded(p); return `<div style="margin-top:8px"><div class="tiny muted spread"><span>Funding released</span><span>${f}%</span></div>
     <div style="height:6px;background:var(--line2);border-radius:6px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${f}%;background:var(--green)"></div></div></div>`; }
@@ -255,7 +260,6 @@
           <span class="tiny" style="font-weight:600;color:var(--ink2);letter-spacing:.02em">${esc(p.name)}</span>
         </div>`).join('')}
       </div>
-      <p class="tiny muted" style="margin-top:18px">Additional banking, escrow and mortgage partners are being onboarded.</p>
     </div></section>`; }
 
   // ---- views (return HTML strings; data passed in) ----
@@ -297,6 +301,7 @@
             <div class="muted">${esc(p.developer)} · 📍 ${esc(p.location)}</div>
             ${p.address ? `<div class="tiny muted" style="margin-top:3px">🏠 ${esc(p.address)}</div>` : ''}
             <p style="margin:16px 0">${esc(p.summary)}</p>
+            ${p.description ? `<div style="margin:0 0 16px;white-space:pre-wrap;color:var(--ink2);line-height:1.65">${esc(p.description)}</div>` : ''}
             <div class="card pad grid g2" style="gap:12px">
               ${(!(p.items && p.items.length) && (p.price === 0 || p.price)) ? `<div><div class="tiny muted">Price</div><div class="serif" style="font-size:22px;color:var(--bronze)">${fmtN(p.price)}</div></div>` : ''}
               <div><div class="tiny muted">Participation from</div><div class="serif" style="font-size:22px;color:var(--bronze)">${fmtN(p.priceFrom)}</div></div>
@@ -320,7 +325,7 @@
       return sec('List a property', 'Developers and property owners can list here. Submissions are verified by admin before they go public.',
       `<div class="grid g2" style="align-items:start">
         <form class="card pad" onsubmit="return CODEVAPP.submitProperty(event)">
-          <div class="field"><label>Property / development title</label><input name="title" required></div>
+          <div class="field"><label>Property / development title <span class="tiny muted">(max ${CFG.LIMITS.TITLE} characters)</span></label><input name="title" maxlength="${CFG.LIMITS.TITLE}" required oninput="CODEVAPP.cc(this,${CFG.LIMITS.TITLE},'ccTitle')"><div class="cc" id="ccTitle">0/${CFG.LIMITS.TITLE}</div></div>
           <div class="field"><label>Developer / owner name</label><input name="developer" value="${esc(u.name)}" required></div>
           <div class="field"><label>Location <span class="tiny muted">(area — used for buyer filters)</span></label><input name="location" list="locOptions" placeholder="e.g. Abuja - Maitama" required autocomplete="off">
             <datalist id="locOptions">${(CFG.LOCATIONS || []).map(l => `<option value="${esc(l)}"></option>`).join('')}</datalist>
@@ -332,7 +337,8 @@
           <div class="row" style="gap:12px">
             <div class="field" style="flex:1"><label>Total number of units</label><input name="units" type="number" min="0" step="1"></div>
             <div class="field" style="flex:1"><label>Proposed delivery date</label><input name="deliveryDate" type="date"></div></div>
-          <div class="field"><label>Summary</label><textarea name="summary" rows="3" required></textarea></div>
+          <div class="field"><label>Summary <span class="tiny muted">(max ${CFG.LIMITS.SUMMARY} characters — shown on the listing card)</span></label><textarea name="summary" rows="3" maxlength="${CFG.LIMITS.SUMMARY}" required oninput="CODEVAPP.ccPlain(this,${CFG.LIMITS.SUMMARY},'ccSummary')"></textarea><div class="cc" id="ccSummary">0/${CFG.LIMITS.SUMMARY}</div></div>
+          <div class="field"><label>Full property description <span class="tiny muted">(optional — up to ${CFG.LIMITS.DESCRIPTION.toLocaleString()} characters, shown on the property page)</span></label><textarea name="description" rows="6" maxlength="${CFG.LIMITS.DESCRIPTION}" oninput="CODEVAPP.cc(this,${CFG.LIMITS.DESCRIPTION},'ccDesc')"></textarea><div class="cc" id="ccDesc">0/${CFG.LIMITS.DESCRIPTION.toLocaleString()}</div></div>
           <div class="field"><label>Photos <span class="tiny muted">— up to ${MAX_PHOTOS}, from your phone or computer</span></label>
             <label class="photo-drop"><input type="file" accept="image/*,.heic,.heif" multiple onchange="CODEVAPP.addPhotos(this)"><span class="pd-inner">📷 Tap to add photos or take a picture</span></label>
             <div id="photoPreviews" class="photo-grid"></div></div>
@@ -416,7 +422,7 @@
         <div class="muted" style="margin-bottom:2px">${p.ref ? 'Ref ' + esc(p.ref) + ' · ' : ''}Update your listing — details, properties &amp; prices, photos and the construction schedule. Changes appear on the public listing immediately.</div>
         <div class="tiny muted" style="margin-bottom:14px">Status, legal review and verification stay with CoDev. <a href="#/docs/${p.id}">Manage documents →</a> &nbsp;·&nbsp; <a href="#/deals/${p.id}">Deals &amp; payment calls →</a></div>
         <form class="card pad" onsubmit="return CODEVAPP.saveEditListing(event)">
-          <div class="field"><label>Property / development title</label><input name="title" value="${esc(p.title || '')}" required></div>
+          <div class="field"><label>Property / development title <span class="tiny muted">(max ${CFG.LIMITS.TITLE} characters)</span></label><input name="title" value="${esc(p.title || '')}" maxlength="${CFG.LIMITS.TITLE}" required oninput="CODEVAPP.cc(this,${CFG.LIMITS.TITLE},'ccTitleE')"><div class="cc${(p.title || '').length > CFG.LIMITS.TITLE ? ' over' : ''}" id="ccTitleE">${(p.title || '').length}/${CFG.LIMITS.TITLE}</div></div>
           <div class="field"><label>Location <span class="tiny muted">(area — used for buyer filters)</span></label><input name="location" list="locOptionsEdit" value="${esc(p.location || '')}" autocomplete="off">
             <datalist id="locOptionsEdit">${(CFG.LOCATIONS || []).map(l => `<option value="${esc(l)}"></option>`).join('')}</datalist></div>
           <div class="field"><label>Address <span class="tiny muted">(full project address)</span></label><input name="address" value="${esc(p.address || '')}" placeholder="Street, area, city, state"></div>
@@ -426,7 +432,8 @@
           <div class="row" style="gap:12px">
             <div class="field" style="flex:1"><label>Total number of units</label><input name="units" type="number" min="0" step="1" value="${(p.units === 0 || p.units) ? p.units : ''}"></div>
             <div class="field" style="flex:1"><label>Proposed delivery date</label><input name="deliveryDate" type="date" value="${esc(p.deliveryDate || '')}"></div></div>
-          <div class="field"><label>Summary</label><textarea name="summary" rows="3">${esc(p.summary || '')}</textarea></div>
+          <div class="field"><label>Summary <span class="tiny muted">(max ${CFG.LIMITS.SUMMARY} characters — shown on the listing card)</span></label><textarea name="summary" rows="3" maxlength="${CFG.LIMITS.SUMMARY}" oninput="CODEVAPP.ccPlain(this,${CFG.LIMITS.SUMMARY},'ccSummaryE')">${esc(p.summary || '')}</textarea><div class="cc${(p.summary || '').length > CFG.LIMITS.SUMMARY ? ' over' : ''}" id="ccSummaryE">${(p.summary || '').length}/${CFG.LIMITS.SUMMARY}</div></div>
+          <div class="field"><label>Full property description <span class="tiny muted">(optional — up to ${CFG.LIMITS.DESCRIPTION.toLocaleString()} characters, shown on the property page)</span></label><textarea name="description" rows="6" maxlength="${CFG.LIMITS.DESCRIPTION}" oninput="CODEVAPP.cc(this,${CFG.LIMITS.DESCRIPTION},'ccDescE')">${esc(p.description || '')}</textarea><div class="cc${(p.description || '').length > CFG.LIMITS.DESCRIPTION ? ' over' : ''}" id="ccDescE">${(p.description || '').length}/${CFG.LIMITS.DESCRIPTION.toLocaleString()}</div></div>
           <div class="field"><label>Photos <span class="tiny muted">— up to ${MAX_PHOTOS}</span></label>
             <label class="photo-drop"><input type="file" accept="image/*,.heic,.heif" multiple onchange="CODEVAPP.addPhotos(this)"><span class="pd-inner">📷 Add photos or take a picture</span></label>
             <div id="photoPreviews" class="photo-grid">${listingPhotos.map((d, i) => `<div class="ph-thumb"><img src="${d}" alt="photo ${i + 1}"><button type="button" aria-label="Remove photo" onclick="CODEVAPP.removePhoto(${i})">✕</button></div>`).join('')}</div></div>
@@ -529,7 +536,7 @@
     const btn = f.querySelector('button[type=submit],button:not([type])'); if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
     const d = { title: f.title.value.trim(), location: f.location.value.trim(), address: f.address.value.trim(),
       items: (listingItems || []).filter(it => it.type), units: f.units.value, deliveryDate: f.deliveryDate.value,
-      summary: f.summary.value.trim(), priceFrom: f.priceFrom.value, stage: f.stage.value, images: listingPhotos.slice(), video: listingVideo || '' };
+      summary: f.summary.value.trim(), description: (f.description ? f.description.value.trim() : ''), priceFrom: f.priceFrom.value, stage: f.stage.value, images: listingPhotos.slice(), video: listingVideo || '' };
     if (editMsDirty) d.milestones = (editMs || []).map(m => ({ name: m.name || '', pct: Number(m.pct) || 0, targetDate: m.targetDate || '' }));
     try { await db.properties.updateDetails(editListingPid, d); toast('Listing updated'); location.hash = (me() && me().role === 'developer') ? '#/developer' : '#/account'; route(); }
     catch (err) { toast((err && err.message) || 'Could not update listing'); if (btn) { btn.disabled = false; btn.textContent = 'Save changes'; } }
@@ -708,7 +715,7 @@
 
   async function submitProperty(e) { e.preventDefault(); const f = e.target; const u = me();
     const btn = f.querySelector('button[type=submit],button:not([type])'); if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
-    try { const created = await db.properties.add({ title: f.title.value.trim(), developer: f.developer.value.trim(), location: f.location.value.trim(), address: f.address.value.trim(), items: (listingItems || []).filter(it => it.type), units: f.units.value, deliveryDate: f.deliveryDate.value, summary: f.summary.value.trim(), priceFrom: Number(f.priceFrom.value), stage: f.stage.value, images: listingPhotos.slice(), video: listingVideo || '' });
+    try { const created = await db.properties.add({ title: f.title.value.trim(), developer: f.developer.value.trim(), location: f.location.value.trim(), address: f.address.value.trim(), items: (listingItems || []).filter(it => it.type), units: f.units.value, deliveryDate: f.deliveryDate.value, summary: f.summary.value.trim(), description: (f.description ? f.description.value.trim() : ''), priceFrom: Number(f.priceFrom.value), stage: f.stage.value, images: listingPhotos.slice(), video: listingVideo || '' });
       // Upload any documents attached during creation, now that the listing has an id.
       const newId = Array.isArray(created) ? (created[0] && created[0].id) : (created && created.id);
       const staged = Object.keys(listingDocs || {});
@@ -1017,7 +1024,7 @@
     window.scrollTo(0, 0);
   }
 
-  window.CODEVAPP = { openAuth, closeAuth, doSignin, doSignup, logout, submitProperty, submitDoc, stageDoc, enterDealRoom, logDeal, onTypeChange, addItemDev, delItemDev, itemSetDev, itemSizeDev, itemCoordsDev, postQuery, txUpload, express, submitQualify, qCurrency, legalInfo, confirmCode, resendCode, togglePass, addPhotos, removePhoto, setVideoUrl, addVideo, removeVideo, forgotFromSignin, forgotStart, doForgot, doReset, resendRecovery, filterOpps, openLightbox, lbNext, lbPrev, lbClose, addBrochure, saveDevProfile, viewBrochure, addDevDoc, viewDevDoc, addExtra, delExtra, extraSet, addExtraFile, devTxUnit, devTxAddPay, devTxPaySet, devTxDelPay, savePricing, saveEditListing, addEditMs, editMsSet, delEditMs, eoiChooser, developerInterest, buyerInterest, submitEoi, _afterAuth: null };
+  window.CODEVAPP = { openAuth, closeAuth, doSignin, doSignup, logout, submitProperty, submitDoc, stageDoc, enterDealRoom, logDeal, onTypeChange, addItemDev, delItemDev, itemSetDev, itemSizeDev, itemCoordsDev, postQuery, txUpload, express, submitQualify, qCurrency, legalInfo, confirmCode, resendCode, togglePass, addPhotos, removePhoto, setVideoUrl, addVideo, removeVideo, forgotFromSignin, forgotStart, doForgot, doReset, resendRecovery, filterOpps, openLightbox, lbNext, lbPrev, lbClose, addBrochure, saveDevProfile, viewBrochure, addDevDoc, viewDevDoc, addExtra, delExtra, extraSet, addExtraFile, devTxUnit, devTxAddPay, devTxPaySet, devTxDelPay, savePricing, saveEditListing, addEditMs, editMsSet, delEditMs, eoiChooser, developerInterest, buyerInterest, submitEoi, cc, ccPlain, _afterAuth: null };
   // Session timeout → clean logout + re-login prompt (fired by the data layer on an expired JWT).
   window.addEventListener('codev:session-expired', () => {
     renderAuthArea();

@@ -10,6 +10,10 @@ window.CODEV = (function () {
 
   const CFG = {
     brand: 'CoDev', tagline: 'Property Co-Development', configured,
+    // Listing content limits (single source of truth — change here to adjust everywhere).
+    // Enforced on the frontend (maxlength + validation) and the data layer below; the DB
+    // trigger in LISTING-LIMITS.sql enforces them server-side too.
+    LIMITS: { TITLE: 60, SUMMARY: 250, DESCRIPTION: 3000 },
     ADMIN_EMAIL: 'admin@codevproperty.com',
     ROLES: ['investor', 'developer', 'visitor'],
     // Suggested locations for the List-a-property form (developers can type any location too).
@@ -87,6 +91,20 @@ window.CODEV = (function () {
   };
   CFG.ALL_PERMISSIONS = CFG.PERMISSIONS.map(p => p[0]);
   const defaultMilestones = () => CFG.MILESTONE_TEMPLATE.map(m => ({ name: m.name, pct: m.pct, status: 'pending', targetDate: '', releasedDate: '' }));
+
+  // ---- Listing content enforcement (frontend data boundary) ----
+  const clipText = (v, n) => (v == null ? '' : String(v)).slice(0, n);
+  // summary & title are plain text: collapse line breaks / tabs / runs of whitespace to single spaces
+  const plainText = (v, n) => clipText((v == null ? '' : String(v)).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim(), n);
+  // Clamp a listing's title/summary/description to the configured limits before it is written.
+  const sanitizeListing = (p) => {
+    if (!p || typeof p !== 'object') return p;
+    const q = Object.assign({}, p);
+    if ('title' in q) q.title = plainText(q.title, CFG.LIMITS.TITLE);
+    if ('summary' in q) q.summary = plainText(q.summary, CFG.LIMITS.SUMMARY);
+    if ('description' in q) q.description = clipText(q.description, CFG.LIMITS.DESCRIPTION);
+    return q;
+  };
 
   const SKEY = 'codev_sb_session';
   // Full session (may carry large base64 profile blobs, e.g. a developer brochure up to 5MB) lives in
@@ -241,7 +259,7 @@ window.CODEV = (function () {
       async listMine() { const s = getSession(); if (!s) return []; return propCards('submitted_by=eq.' + s.user.id + '&order=created_at.desc'); },
       async listAll() { return (await sb('/rest/v1/properties?order=created_at.desc&select=*')).map(toProp); },
       async byId(id) { const r = await sb('/rest/v1/properties?id=eq.' + id + '&select=*', { anon: true }); return r && r[0] ? toProp(r[0]) : null; },
-      async add(p) { const s = getSession();
+      async add(p) { p = sanitizeListing(p); const s = getSession();
         // When an admin creates a listing ON BEHALF OF a developer (p.assignTo = {id,email}),
         // attribute ownership to that developer so it shows in their portal (listMine filters on
         // submitted_by) and record the assignment so the developer gets auto-notified.
@@ -260,23 +278,30 @@ window.CODEV = (function () {
         if (assignTo) { extra.assigned_to = assignTo.id; extra.assigned_to_email = assignTo.email;
           extra.assigned_by = (s.user && s.user.email) || null; extra.assigned_at = nowISO(); }
         const withAll = Object.assign({}, row, extra, { images: p.images || [], video: p.video || null });
-        try { return await sb('/rest/v1/properties', { method: 'POST', body: withAll, prefer: 'return=representation' }); }
+        let created;
+        try { created = await sb('/rest/v1/properties', { method: 'POST', body: withAll, prefer: 'return=representation' }); }
         catch (e) { // Degrade gracefully if the DB is missing newer columns (images / video / address / property_type / units / delivery_date).
           const msg = (e && e.message) || ''; if (!/images|video|address|property_type|units|delivery_date|column|schema cache/i.test(msg)) throw e;
           const body = Object.assign({}, row);
           if (/images/i.test(msg)) CFG.imagesUnavailable = true; else body.images = p.images || [];
           if (/video/i.test(msg)) CFG.videoUnavailable = true; else body.video = p.video || null;
           if (/address|property_type|units|delivery_date|column|schema cache/i.test(msg)) CFG.listingFieldsUnavailable = true; else Object.assign(body, extra);
-          return sb('/rest/v1/properties', { method: 'POST', body: body, prefer: 'return=representation' }); } },
+          created = await sb('/rest/v1/properties', { method: 'POST', body: body, prefer: 'return=representation' }); }
+        // Save the full description separately (best-effort) so a missing `description` column
+        // — before LISTING-LIMITS.sql is run — can never affect the core insert or other fields.
+        if (p.description) { const rid = Array.isArray(created) ? (created[0] && created[0].id) : (created && created.id);
+          if (rid) { try { await sb('/rest/v1/properties?id=eq.' + rid, { method: 'PATCH', body: { description: clipText(p.description, CFG.LIMITS.DESCRIPTION) }, prefer: 'return=minimal' }); } catch (e2) {} } }
+        return created; },
       async update(id, patch) { const row = {};
-        if ('title' in patch) row.title = patch.title; if ('developer' in patch) row.developer = patch.developer;
-        if ('location' in patch) row.location = patch.location; if ('summary' in patch) row.summary = patch.summary;
+        if ('title' in patch) row.title = plainText(patch.title, CFG.LIMITS.TITLE); if ('developer' in patch) row.developer = patch.developer;
+        if ('location' in patch) row.location = patch.location; if ('summary' in patch) row.summary = plainText(patch.summary, CFG.LIMITS.SUMMARY);
         if ('priceFrom' in patch) row.price_from = patch.priceFrom; if ('stage' in patch) row.stage = patch.stage;
         if ('status' in patch) row.status = patch.status; if ('verifiedAt' in patch) row.verified_at = patch.verifiedAt;
         if ('milestones' in patch) row.milestones = patch.milestones; if ('payments' in patch) row.payments = patch.payments;
         if ('images' in patch) row.images = patch.images;
         if ('video' in patch) row.video = patch.video || null;
         const newKeys = [];
+        if ('description' in patch) { row.description = clipText(patch.description, CFG.LIMITS.DESCRIPTION) || null; newKeys.push('description'); }
         if ('ref' in patch) { row.ref = patch.ref || null; newKeys.push('ref'); }
         if ('address' in patch) { row.address = patch.address || null; newKeys.push('address'); }
         if ('propertyType' in patch) { row.property_type = patch.propertyType || null; newKeys.push('property_type'); }
@@ -305,10 +330,11 @@ window.CODEV = (function () {
       // Developer self-service: full edit of a listing they own — fields + items + prices + schedule (via SECURITY DEFINER fn). Milestones only touched when provided.
       async updateDetails(id, d) { d = d || {}; return sb('/rest/v1/rpc/dev_update_listing_details', { method: 'POST', body: {
         p_id: id,
-        p_title: (d.title == null) ? null : d.title,
+        p_title: (d.title == null) ? null : plainText(d.title, CFG.LIMITS.TITLE),
         p_location: (d.location == null) ? null : d.location,
         p_address: (d.address == null) ? null : d.address,
-        p_summary: (d.summary == null) ? null : d.summary,
+        p_summary: (d.summary == null) ? null : plainText(d.summary, CFG.LIMITS.SUMMARY),
+        p_description: (d.description == null) ? null : clipText(d.description, CFG.LIMITS.DESCRIPTION),
         p_units: (d.units === '' || d.units == null) ? null : Number(d.units),
         p_delivery_date: (d.deliveryDate == null) ? null : d.deliveryDate,
         p_stage: (d.stage == null) ? null : d.stage,
@@ -532,7 +558,7 @@ window.CODEV = (function () {
       async listMine() { const s = rd(L.sess, null); return s ? rd(L.prop, []).filter(p => (p.submittedBy || '').toLowerCase() === s.email.toLowerCase()) : []; },
       async listAll() { return rd(L.prop, []); },
       async byId(id) { return rd(L.prop, []).find(p => p.id === id); },
-      async add(p) { const s = rd(L.sess, null); const list = rd(L.prop, []); const rec = { id: uid(), ref: (p && p.ref) || makeListingRef(), status: 'pending', createdAt: nowISO(), submittedBy: s && s.email, submittedByRole: s && s.role, milestones: defaultMilestones(), payments: [], ...p }; if (!rec.ref) rec.ref = makeListingRef(); list.unshift(rec); wr(L.prop, list); return rec; },
+      async add(p) { p = sanitizeListing(p); const s = rd(L.sess, null); const list = rd(L.prop, []); const rec = { id: uid(), ref: (p && p.ref) || makeListingRef(), status: 'pending', createdAt: nowISO(), submittedBy: s && s.email, submittedByRole: s && s.role, milestones: defaultMilestones(), payments: [], ...p }; if (!rec.ref) rec.ref = makeListingRef(); list.unshift(rec); wr(L.prop, list); return rec; },
       async update(id, patch) { const list = rd(L.prop, []); const i = list.findIndex(p => p.id === id); if (i < 0) return; list[i] = { ...list[i], ...patch }; wr(L.prop, list); return list[i]; },
       async setStatus(id, status) { return localDB.properties.update(id, { status, verifiedAt: status === 'verified' ? nowISO() : undefined }); },
       async updatePricing(id, { items, priceFrom }) { return localDB.properties.update(id, { items: Array.isArray(items) ? items : [], priceFrom: (priceFrom === '' || priceFrom == null) ? undefined : Number(priceFrom) }); },
