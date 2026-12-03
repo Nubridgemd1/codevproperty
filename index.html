@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=18" />
 <link rel="shortcut icon" href="favicon-32.png?v=18" />
 <meta name="description" content="Co-develop verified property in Nigeria. Investors, developers and property owners — list, verify and co-develop on one governed platform." />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://js.paystack.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://api.paystack.co; frame-src https://checkout.paystack.com https://*.paystack.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 <link rel="stylesheet" href="styles.css?v=32" />
 </head>
@@ -26,6 +26,7 @@
     <nav class="topnav">
       <a href="#/opportunities">Opportunities</a>
       <a href="#/how">How it works</a>
+      <a href="#/developers">For Developers</a>
       <a href="#/list">List a property</a>
     </nav>
     <div class="row" style="gap:8px" id="authArea"></div>
@@ -41,7 +42,7 @@
       <p class="small muted">A governed marketplace connecting qualified capital, verified developers and credible developments — from listing through verification to co-development.</p>
     </div>
     <div><h4 class="foot-h">Platform</h4>
-      <a class="foot-l" href="#/opportunities">Opportunities</a><a class="foot-l" href="#/how">How it works</a><a class="foot-l" href="#/list">List a property</a></div>
+      <a class="foot-l" href="#/opportunities">Opportunities</a><a class="foot-l" href="#/how">How it works</a><a class="foot-l" href="#/developers">For Developers</a><a class="foot-l" href="#/list">List a property</a></div>
     <div><h4 class="foot-h">Access</h4>
       <a class="foot-l" href="#/investor">Investor</a><a class="foot-l" href="#/developer">Developer</a><a class="foot-l" href="#/list">Property owner</a></div>
     <div><h4 class="foot-h">Markets</h4>
@@ -100,9 +101,18 @@
 /* live character counter on the listing form */
 .cc{font-size:11.5px;color:var(--ink2);text-align:right;margin-top:3px;letter-spacing:.02em}
 .cc.over{color:#c0392b;font-weight:700}
+/* ===== Developer services: plan cards ===== */
+.pkg{position:relative;display:flex;flex-direction:column}
+.pkg-pop{border-color:var(--bronze)!important;box-shadow:0 16px 36px rgba(169,120,47,.14)}
+.pkg-feats{list-style:none;padding:0;margin:8px 0 0;font-size:13.5px;color:var(--ink2);flex:1}
+.pkg-feats li{padding:4px 0 4px 22px;position:relative;line-height:1.35}
+.pkg-feats li:before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:700}
+.pkg-grid{align-items:stretch}
+@media(max-width:860px){.pkg-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.pkg-grid{grid-template-columns:1fr}}
 </style>
 
-<script src="data.js?v=38"></script>
-<script src="app.js?v=39"></script>
+<script src="data.js?v=39"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>

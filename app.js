@@ -1010,6 +1010,7 @@
             try { txs = await db.transactions.listMineForProperty(p.id); } catch {} try { await db.dealroom.log(p.id, 'opened', null); } catch {} } }
         app.innerHTML = V.dealRoom(u, p, { verified, access, docs, report, txs }); }
       else if (path === 'how') app.innerHTML = V.how();
+      else if (path === 'developers') app.innerHTML = V.developers(me());
       else if (path === 'pricing') { const p = await db.properties.byId(arg); app.innerHTML = V.pricing(u, p); }
       else if (path === 'edit') { const p = await db.properties.byId(arg); app.innerHTML = V.editListing(u, p); }
       else if (path === 'list') app.innerHTML = V.list(u, await db.properties.listMine());
@@ -1024,7 +1025,177 @@
     window.scrollTo(0, 0);
   }
 
-  window.CODEVAPP = { openAuth, closeAuth, doSignin, doSignup, logout, submitProperty, submitDoc, stageDoc, enterDealRoom, logDeal, onTypeChange, addItemDev, delItemDev, itemSetDev, itemSizeDev, itemCoordsDev, postQuery, txUpload, express, submitQualify, qCurrency, legalInfo, confirmCode, resendCode, togglePass, addPhotos, removePhoto, setVideoUrl, addVideo, removeVideo, forgotFromSignin, forgotStart, doForgot, doReset, resendRecovery, filterOpps, openLightbox, lbNext, lbPrev, lbClose, addBrochure, saveDevProfile, viewBrochure, addDevDoc, viewDevDoc, addExtra, delExtra, extraSet, addExtraFile, devTxUnit, devTxAddPay, devTxPaySet, devTxDelPay, savePricing, saveEditListing, addEditMs, editMsSet, delEditMs, eoiChooser, developerInterest, buyerInterest, submitEoi, cc, ccPlain, _afterAuth: null };
+  // ======================================================================
+  // Developer services: subscriptions, advertising & checkout (with vouchers)
+  // ======================================================================
+  const coState = { billing: 'monthly', kind: null, item: null, voucher: null, custom: null, ref: null };
+  const pkgPrice = (pkg, billing) => { if (!pkg || pkg.monthly == null) return null; const b = CFG.BILLING[billing] || CFG.BILLING.monthly; return Math.round(pkg.monthly * b.mult * (1 - b.disc)); };
+  const voucherFor = (code) => (CFG.VOUCHERS || []).find(v => v.code.toUpperCase() === String(code || '').trim().toUpperCase());
+  function calcVoucher(base, code, kind) {
+    const v = voucherFor(code); if (!v) return { ok: false, msg: 'That code isn’t valid or has expired.' };
+    if (v.scope && v.scope !== kind) return { ok: false, msg: 'This code doesn’t apply to this purchase.' };
+    let d = 0, note = v.label;
+    if (v.type === 'percent') d = Math.round(base * v.value / 100);
+    else if (v.type === 'fixed') d = Math.min(base, v.value);
+    else if (v.type === 'adtrial') d = base;
+    else if (v.type === 'freeperiod') { d = base; note = v.label + ' — free now, converts to paid after ' + v.value + ' days'; }
+    d = Math.max(0, Math.min(base, d));                       // never negative, never beyond the price
+    return { ok: true, discount: d, total: Math.max(0, base - d), note, voucher: v };
+  }
+  function coTotals() {
+    const k = coState.kind, item = coState.item; let base = 0;
+    if (k === 'subscription') base = item.free ? 0 : (pkgPrice(item, coState.billing) || 0);
+    else if (k === 'advertising') base = item.fee || 0;
+    else base = (coState.custom && coState.custom.amount) || 0;
+    let discount = 0, total = base, note = '';
+    if (coState.voucher) { const c = calcVoucher(base, coState.voucher, k); if (c.ok) { discount = c.discount; total = c.total; note = c.note; } }
+    return { base, discount, total, note };
+  }
+  const coRef = () => 'CDV-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase();
+  const canTransact = () => !!me() && !needsApproval();
+  function requireApproved() { if (canTransact()) return true; if (!me()) eoiChooser(); else toast('Your account is pending approval — we’ll be in touch.'); return false; }
+
+  // Public developer-services page ("List. Promote. Sell.")
+  V.developers = function (u) {
+    const P = CFG.PACKAGES, A = CFG.ADVERTISING, J = CFG.JOURNEY, BL = CFG.BILLING, b = coState.billing || 'monthly';
+    const priceCell = (pkg) => {
+      if (pkg.bespoke) return '<div class="serif" style="font-size:25px;color:var(--navy)">Bespoke</div><div class="tiny muted">Let’s talk</div>';
+      if (pkg.free) return '<div class="serif" style="font-size:25px;color:var(--navy)">Free</div><div class="tiny muted">Approved partners · 90 days</div>';
+      const pr = pkgPrice(pkg, b);
+      return `<div class="serif" style="font-size:25px;color:var(--navy)">${fmtN(pr)}<span class="tiny muted" style="font-size:12px"> ${BL[b].suffix}</span></div>${b !== 'monthly' ? `<div class="tiny muted">${fmtN(pkg.monthly)}/mo · save ${Math.round(BL[b].disc * 100)}%</div>` : ''}`;
+    };
+    return `
+    <section class="hero"><div class="wrap" style="padding:56px 22px 46px;text-align:left">
+      <span class="eyebrow" style="letter-spacing:.12em">For developers · List. Promote. Sell.</span>
+      <h1 style="font-size:clamp(28px,4.6vw,46px);line-height:1.08;margin:12px 0 12px">List. Promote. <em style="color:var(--bronze2);font-style:italic">Sell.</em></h1>
+      <p class="muted" style="font-size:17px;max-width:62ch;margin:0 0 20px">Connect your developments with local and diaspora buyers through CoDev — a governed marketplace with verification, escrow-controlled milestones and an audience of qualified capital.</p>
+      <div class="row" style="justify-content:flex-start;gap:10px">
+        <button class="btn primary" onclick="CODEVAPP.devStart('list')">List Your Properties — from ₦15,000/mo</button>
+        <button class="btn" onclick="CODEVAPP.devStart('ads')">Advertise With Us</button></div>
+    </div></section>
+
+    <section id="plansSec" class="wrap" style="padding:40px 22px">
+      <div class="center" style="max-width:680px;margin:0 auto 10px"><span class="eyebrow">Subscription packages</span>
+        <h2 style="margin:4px 0 6px;font-size:28px">Choose a plan that fits your pipeline</h2>
+        <p class="muted" style="margin:0">Prices exclude applicable taxes. Quarterly saves 10%, annual saves 20%.</p></div>
+      <div class="center" style="margin:0 0 18px">${['monthly', 'quarterly', 'annual'].map(k => `<button class="btn sm ${b === k ? 'primary' : ''}" style="margin:0 3px" onclick="CODEVAPP.devBilling('${k}')">${BL[k].label}</button>`).join('')}</div>
+      <div class="grid g3 pkg-grid">
+        ${P.map(pkg => `<div class="card pad pkg${pkg.popular ? ' pkg-pop' : ''}">
+          ${pkg.popular ? '<span class="badge verified" style="position:absolute;top:12px;right:12px">Most popular</span>' : ''}
+          ${pkg.badge ? `<span class="tiny" style="color:var(--bronze);font-weight:700;letter-spacing:.04em;text-transform:uppercase">${esc(pkg.badge)}</span>` : ''}
+          <h3 style="margin:2px 0 4px;font-size:20px">${esc(pkg.name)}</h3>
+          <div style="margin:2px 0 8px;min-height:50px">${priceCell(pkg)}</div>
+          <p class="tiny muted" style="min-height:34px">${esc(pkg.blurb)}</p>
+          <ul class="pkg-feats">${pkg.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+          <button class="btn ${pkg.popular ? 'primary' : ''}" style="width:100%;margin-top:12px" onclick="CODEVAPP.choosePlan('${pkg.id}')">${pkg.bespoke ? 'Contact sales' : pkg.free ? 'Apply for pilot' : 'Choose ' + esc(pkg.name)}</button>
+        </div>`).join('')}
+      </div>
+    </section>
+
+    <section id="adsSec" class="wrap" style="padding:8px 22px 40px">
+      <div class="center" style="max-width:680px;margin:0 auto 14px"><span class="eyebrow">Advertising &amp; add-ons</span>
+        <h2 style="margin:4px 0 6px;font-size:28px">Boost visibility and reach buyers faster</h2></div>
+      <div class="card" style="overflow:hidden"><div style="overflow-x:auto"><table style="width:100%;font-size:14px">
+        <thead><tr><th style="text-align:left">Service</th><th>Duration</th><th style="text-align:right">Fee</th><th></th></tr></thead>
+        <tbody>${A.map(ad => `<tr><td>${esc(ad.name)}</td><td class="tiny muted" style="text-align:center;white-space:nowrap">${ad.days ? ad.days + ' days' : (ad.onrequest ? 'Bespoke' : 'Campaign')}</td><td style="text-align:right;white-space:nowrap">${ad.onrequest ? 'On request' : (ad.from ? 'from ' : '') + fmtN(ad.fee)}</td><td style="text-align:right"><button class="btn sm" onclick="CODEVAPP.buyAd('${ad.id}')">${ad.onrequest ? 'Enquire' : 'Buy'}</button></td></tr>`).join('')}</tbody>
+      </table></div></div>
+      <p class="tiny muted" style="margin-top:8px">Standalone add-ons can be purchased by approved developers. Future advertising customers may include banks, mortgage providers, insurers and professional services firms.</p>
+    </section>
+
+    <section class="wrap" style="padding:8px 22px 40px"><div class="card pad">
+      <span class="eyebrow">How it works</span><h2 style="margin:4px 0 14px;font-size:24px">From interest to live listings in 10 steps</h2>
+      <div class="grid g2">${J.map((s, i) => `<div class="row" style="gap:12px;align-items:flex-start;margin-bottom:8px"><span class="step-n">${i + 1}</span><div><b style="color:var(--navy)">${esc(s[0])}</b><div class="tiny muted">${esc(s[1])}</div></div></div>`).join('')}</div>
+      <p class="tiny muted" style="margin-top:10px">Payment or a free package never bypasses developer qualification, listing approval or due diligence. Existing deal rooms and buyer transactions are preserved.</p>
+    </div></section>
+
+    <section class="wrap" style="padding:8px 22px 52px"><div class="card pad center" style="background:var(--soft)">
+      <span class="eyebrow">Ready to grow?</span><h2 style="margin:6px 0 8px;font-size:24px">Put your developments in front of qualified buyers</h2>
+      <p class="muted" style="max-width:560px;margin:0 auto 14px">Have a voucher or complimentary code? Apply it at checkout to reveal your revised total — including full-waiver pilot access.</p>
+      <div class="row" style="justify-content:center;gap:10px"><button class="btn primary" onclick="CODEVAPP.devStart('list')">Choose a plan</button><a class="btn" href="#/opportunities">See live developments →</a></div>
+    </div></section>`;
+  };
+
+  function devStart(which) { const el = document.getElementById(which === 'ads' ? 'adsSec' : 'plansSec'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
+  function devBilling(k) { if (CFG.BILLING[k]) { coState.billing = k; app.innerHTML = V.developers(me()); const s = document.getElementById('plansSec'); if (s) s.scrollIntoView({ behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' }); } }
+  function choosePlan(id) { const pkg = CFG.PACKAGES.find(p => p.id === id); if (!pkg) return; if (pkg.bespoke) return contactSales('Enterprise package'); if (!requireApproved()) return; openCheckout({ kind: 'subscription', item: pkg, billing: coState.billing }); }
+  function buyAd(id) { const ad = CFG.ADVERTISING.find(a => a.id === id); if (!ad) return; if (ad.onrequest) return contactSales(ad.name); if (!requireApproved()) return; openCheckout({ kind: 'advertising', item: ad }); }
+  function contactSales(topic) { eoiModal('Talk to us', `<p class="muted" style="margin-top:0">For <b>${esc(topic)}</b>, our team will tailor a package for you.</p><p class="small">Email <a href="mailto:hello@codevproperty.com">hello@codevproperty.com</a> or submit your developer interest and we’ll reach out.</p><button class="btn primary" style="width:100%" onclick="CODEVAPP.developerInterest()">Submit developer interest</button>`); }
+
+  // Reusable checkout — subscription, advertising, or a one-off payment ({custom:{label,amount,id,sub}})
+  function openCheckout(spec) {
+    coState.kind = spec.kind; coState.item = spec.item || null; coState.custom = spec.custom || null;
+    coState.billing = spec.billing || coState.billing; coState.voucher = null; coState.ref = coRef();
+    coRender(); $('#authModal').classList.add('show');
+  }
+  function coRender(msg) {
+    const k = coState.kind, item = coState.item; let name = '', sub = '';
+    if (k === 'subscription') { name = item.name + ' plan'; sub = item.free ? 'Complimentary — approval required' : CFG.BILLING[coState.billing].label + ' billing'; }
+    else if (k === 'advertising') { name = item.name; sub = item.days ? item.days + '-day placement' : 'Campaign'; }
+    else { name = (coState.custom && coState.custom.label) || 'Payment'; sub = (coState.custom && coState.custom.sub) || ''; }
+    const t = coTotals();
+    const billingToggle = (k === 'subscription' && !item.free) ? `<div class="row" style="gap:6px;margin:10px 0 2px">${['monthly', 'quarterly', 'annual'].map(bk => `<button class="btn sm ${coState.billing === bk ? 'primary' : ''}" onclick="CODEVAPP.coBilling('${bk}')">${CFG.BILLING[bk].label}</button>`).join('')}</div>` : '';
+    const body = `
+      <div class="card pad" style="margin-bottom:10px">
+        <div class="spread"><b>${esc(name)}</b><span>${fmtN(t.base)}</span></div>
+        <div class="tiny muted">${esc(sub)}</div>${billingToggle}</div>
+      <div class="field"><label>Voucher / complimentary code (optional)</label>
+        <div class="row" style="gap:6px"><input id="coVoucher" placeholder="Enter code" value="${esc(coState.voucher || '')}" style="flex:1" autocomplete="off"><button class="btn sm" onclick="CODEVAPP.coApplyVoucher()">Apply</button></div>
+        ${coState.voucher ? (t.note ? `<div class="tiny" style="color:var(--green);margin-top:5px">✓ ${esc(t.note)} &nbsp;·&nbsp; −${fmtN(t.discount)}</div>` : `<div class="tiny" style="color:#b3402f;margin-top:5px">${esc(msg || 'That code isn’t valid.')}</div>`) : (msg ? `<div class="tiny" style="color:#b3402f;margin-top:5px">${esc(msg)}</div>` : '')}
+      </div>
+      <div class="spread" style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px"><b>Total payable</b><b class="serif" style="font-size:22px;color:var(--bronze)">${fmtN(t.total)}</b></div>
+      <p class="tiny muted" style="margin:4px 0 12px">Excludes applicable taxes.${k === 'subscription' && coState.billing !== 'monthly' ? ' Renews at the standard rate at the end of the term.' : ''}</p>
+      ${coPayButtons(t.total)}
+      <p class="tiny muted center" style="margin-top:10px">Order ref: <b style="font-family:monospace">${esc(coState.ref)}</b></p>`;
+    $('#authTitle').textContent = 'Checkout'; $('#authBody').innerHTML = body; $('#authModal').classList.add('show');
+  }
+  function coPayButtons(total) {
+    if (total <= 0) return `<button class="btn primary" style="width:100%" onclick="CODEVAPP.coActivate()">${coState.kind === 'subscription' && coState.item && coState.item.free ? 'Apply for complimentary access' : 'Activate — no payment needed'}</button>`;
+    let btns = '';
+    if (CFG.PAYMENTS.paystackPublicKey) btns += `<button class="btn primary" style="width:100%;margin-bottom:8px" onclick="CODEVAPP.coPayCard()">Pay ${fmtN(total)} securely</button>`;
+    btns += `<button class="btn ${CFG.PAYMENTS.paystackPublicKey ? '' : 'primary'}" style="width:100%" onclick="CODEVAPP.coBankTransfer()">Pay by bank transfer</button>`;
+    return btns;
+  }
+  function coBilling(k) { if (CFG.BILLING[k]) { coState.billing = k; coRender(); } }
+  function coApplyVoucher() {
+    const el = document.getElementById('coVoucher'); const code = el ? el.value.trim() : '';
+    if (!code) { coState.voucher = null; return coRender(); }
+    const base = coState.kind === 'subscription' ? (coState.item.free ? 0 : (pkgPrice(coState.item, coState.billing) || 0)) : coState.kind === 'advertising' ? (coState.item.fee || 0) : ((coState.custom && coState.custom.amount) || 0);
+    const c = calcVoucher(base, code, coState.kind); coState.voucher = code; coRender(c.ok ? '' : c.msg);
+  }
+  async function coRecord(status, method, t) {
+    const item = coState.item || {}; const cu = coState.custom || {};
+    const o = { ref: coState.ref, kind: coState.kind, itemId: item.id || cu.id || null, itemName: item.name || cu.label || '', billing: coState.kind === 'subscription' ? coState.billing : null, baseAmount: t.base, voucherCode: coState.voucher || null, discount: t.discount, total: t.total, currency: CFG.PAYMENTS.currency, status, method, email: (me() && me().email) || '' };
+    try { await db.orders.add(o); }
+    catch (e) { try { const l = JSON.parse(localStorage.getItem('codev_orders_local') || '[]'); l.unshift(Object.assign({ created_at: new Date().toISOString() }, o)); localStorage.setItem('codev_orders_local', JSON.stringify(l)); } catch (_) {} }
+  }
+  async function coActivate() { const t = coTotals(); if (t.total > 0) return toast('A payment is required for this order.'); await coRecord('active', 'complimentary', t); coSuccess((coState.item && coState.item.free) ? 'Request received — your pilot access is pending admin approval. We’ll confirm shortly.' : 'Activated! Your ' + ((coState.item && coState.item.name) || 'order') + ' is confirmed.'); }
+  function coBankTransfer() {
+    const t = coTotals(), bk = CFG.PAYMENTS.bank;
+    $('#authTitle').textContent = 'Bank transfer';
+    $('#authBody').innerHTML = `<p class="muted" style="margin-top:0">Transfer <b>${fmtN(t.total)}</b> to the account below and quote your reference. Access is activated once CoDev confirms the transfer.</p>
+      <div class="card pad"><div class="spread"><span class="tiny muted">Bank</span><b>${esc(bk.bankName || '— provided on invoice —')}</b></div><div class="spread"><span class="tiny muted">Account name</span><b>${esc(bk.accountName || 'CoDev Property')}</b></div><div class="spread"><span class="tiny muted">Account number</span><b>${esc(bk.accountNumber || '— provided on invoice —')}</b></div><div class="spread"><span class="tiny muted">Amount</span><b>${fmtN(t.total)}</b></div><div class="spread"><span class="tiny muted">Reference</span><b style="font-family:monospace">${esc(coState.ref)}</b></div></div>
+      <button class="btn primary" style="width:100%;margin-top:12px" onclick="CODEVAPP.coConfirmTransfer()">I’ve made the transfer</button>
+      <button class="btn" style="width:100%;margin-top:8px" onclick="CODEVAPP.coBack()">← Back</button>`;
+  }
+  async function coConfirmTransfer() { const t = coTotals(); await coRecord('pending', 'bank_transfer', t); coSuccess('Thanks! We’ve recorded your order (ref ' + coState.ref + '). CoDev will confirm your transfer and activate access shortly.'); }
+  function coPayCard() {
+    const t = coTotals(); if (!CFG.PAYMENTS.paystackPublicKey) return coBankTransfer();
+    const email = (me() && me().email) || '';
+    loadPaystack(function () {
+      try {
+        const h = window.PaystackPop.setup({ key: CFG.PAYMENTS.paystackPublicKey, email: email || 'payments@codevproperty.com', amount: Math.round(t.total * 100), currency: CFG.PAYMENTS.currency, ref: coState.ref,
+          metadata: { custom_fields: [{ display_name: 'Item', variable_name: 'item', value: (coState.item && coState.item.name) || coState.kind }] },
+          callback: function (resp) { coRecord('paid', 'card', t).then(function () { coSuccess('Payment received — thank you! Ref ' + (resp.reference || coState.ref) + '.'); }); },
+          onClose: function () {} });
+        h.openIframe();
+      } catch (e) { toast('Payment couldn’t start — try bank transfer.'); coBankTransfer(); }
+    });
+  }
+  function loadPaystack(cb) { if (window.PaystackPop) return cb(); const s = document.createElement('script'); s.src = 'https://js.paystack.co/v1/inline.js'; s.onload = cb; s.onerror = function () { toast('Couldn’t load the payment library — use bank transfer.'); coBankTransfer(); }; document.head.appendChild(s); }
+  function coBack() { coRender(); }
+  function coSuccess(msg) { $('#authTitle').textContent = 'Confirmed'; $('#authBody').innerHTML = `<div class="center" style="padding:8px 0"><div style="font-size:42px">✅</div><p style="margin:10px 0 16px">${esc(msg)}</p><button class="btn primary" onclick="CODEVAPP.closeAuth()">Done</button></div>`; }
+
+  window.CODEVAPP = { openAuth, closeAuth, doSignin, doSignup, logout, submitProperty, submitDoc, stageDoc, enterDealRoom, logDeal, onTypeChange, addItemDev, delItemDev, itemSetDev, itemSizeDev, itemCoordsDev, postQuery, txUpload, express, submitQualify, qCurrency, legalInfo, confirmCode, resendCode, togglePass, addPhotos, removePhoto, setVideoUrl, addVideo, removeVideo, forgotFromSignin, forgotStart, doForgot, doReset, resendRecovery, filterOpps, openLightbox, lbNext, lbPrev, lbClose, addBrochure, saveDevProfile, viewBrochure, addDevDoc, viewDevDoc, addExtra, delExtra, extraSet, addExtraFile, devTxUnit, devTxAddPay, devTxPaySet, devTxDelPay, savePricing, saveEditListing, addEditMs, editMsSet, delEditMs, eoiChooser, developerInterest, buyerInterest, submitEoi, cc, ccPlain, devStart, devBilling, choosePlan, buyAd, openCheckout, coBilling, coApplyVoucher, coActivate, coBankTransfer, coConfirmTransfer, coPayCard, coBack, _afterAuth: null };
   // Session timeout → clean logout + re-login prompt (fired by the data layer on an expired JWT).
   window.addEventListener('codev:session-expired', () => {
     renderAuthArea();

@@ -14,6 +14,76 @@ window.CODEV = (function () {
     // Enforced on the frontend (maxlength + validation) and the data layer below; the DB
     // trigger in LISTING-LIMITS.sql enforces them server-side too.
     LIMITS: { TITLE: 60, SUMMARY: 250, DESCRIPTION: 3000 },
+
+    // ===== Developer listing, subscription & advertising catalogue =====
+    // Single source of truth for plans/prices/entitlements — edit here (admin-configurable
+    // without touching logic). Quarterly = monthly×3 −10%, annual = monthly×12 −20%.
+    PAYMENTS: {
+      currency: 'NGN', symbol: '₦',
+      // Set a Paystack PUBLIC key to enable instant card/bank payments at checkout.
+      // Leave blank to use bank-transfer + voucher/complimentary activation only.
+      paystackPublicKey: '',
+      bank: { bankName: '', accountName: 'CoDev Property', accountNumber: '',
+        note: 'Pay to the account above and quote your order reference as the transfer narration. Access is activated once CoDev confirms the transfer.' }
+    },
+    BILLING: {
+      monthly:   { label: 'Monthly',   mult: 1,  disc: 0,    suffix: '/mo' },
+      quarterly: { label: 'Quarterly', mult: 3,  disc: 0.10, suffix: '/qtr' },
+      annual:    { label: 'Annual',    mult: 12, disc: 0.20, suffix: '/yr' }
+    },
+    PACKAGES: [
+      { id: 'pilot', name: 'Pilot Partner', monthly: 0, free: true, listings: 5, featured: 0, badge: 'By approval',
+        blurb: 'Complimentary access for approved pilot & strategic partners (90 days).',
+        features: ['5 active listings', 'Company profile', 'Enquiries', 'Basic analytics', 'Invitation / admin approval'] },
+      { id: 'standard', name: 'Standard', monthly: 15000, listings: 5, featured: 0,
+        blurb: 'Everything a growing developer needs to list and sell.',
+        features: ['5 active listings', 'Company profile', 'Enquiries', 'Analytics', 'Self-service management'] },
+      { id: 'professional', name: 'Professional', monthly: 35000, listings: 20, featured: 3, popular: true,
+        blurb: 'More listings, featured slots and conversion insight.',
+        features: ['20 active listings', '3 featured slots', 'Enhanced profile', 'Conversion dashboard', 'Priority support'] },
+      { id: 'premium', name: 'Premium', monthly: 75000, listings: 100, featured: 10,
+        blurb: 'Maximum exposure, promotion and a dedicated manager.',
+        features: ['100 active listings', '10 featured slots', 'Rotating homepage exposure', 'Social promotion', 'Dedicated account manager'] },
+      { id: 'enterprise', name: 'Enterprise', monthly: null, bespoke: true, listings: null, featured: null,
+        blurb: 'Negotiated entitlements and services for large portfolios.',
+        features: ['Negotiated entitlements & services', 'Custom integrations', 'Volume pricing'] }
+    ],
+    ADVERTISING: [
+      { id: 'addlisting',     name: 'Additional standard listing', days: 30, fee: 5000 },
+      { id: 'boost',          name: 'Listing boost',               days: 7,  fee: 5000 },
+      { id: 'featprop',       name: 'Featured property',           days: 30, fee: 15000 },
+      { id: 'featdev',        name: 'Featured development',        days: 30, fee: 35000 },
+      { id: 'homeprop',       name: 'Homepage featured property',  days: 30, fee: 50000 },
+      { id: 'homebanner',     name: 'Homepage banner',             days: 30, fee: 100000 },
+      { id: 'spotlight',      name: 'Developer spotlight',         days: 30, fee: 50000 },
+      { id: 'social',         name: 'Social media promotion',      days: 0,  fee: 25000,  from: true },
+      { id: 'diasporaemail',  name: 'Diaspora email campaign',     days: 0,  fee: 50000,  from: true },
+      { id: 'diasporawebinar',name: 'Diaspora webinar',            days: 0,  fee: 150000, from: true },
+      { id: 'digital',        name: 'Dedicated digital campaign',  days: 0,  fee: null,   onrequest: true }
+    ],
+    // Voucher & complimentary codes. type: percent | fixed | freeperiod | adtrial. one voucher per order.
+    VOUCHERS: [
+      { code: 'CODEVPILOT100', type: 'percent',    value: 100, label: 'Full waiver — 100%' },
+      { code: 'CODEV50',       type: 'percent',    value: 50,  label: '50% off' },
+      { code: 'WELCOME10K',    type: 'fixed',      value: 10000, label: '₦10,000 off' },
+      { code: 'PILOT90',       type: 'freeperiod', value: 90,  label: '90-day free period' },
+      { code: 'FEATUREFREE',   type: 'adtrial',    value: 100, label: 'Selected featured service free', scope: 'advertising' },
+      { code: 'PARTNER25',     type: 'percent',    value: 25,  label: 'Partner — 25%' },
+      { code: 'REFER20',       type: 'percent',    value: 20,  label: 'Referral — 20%' },
+      { code: 'RENEW20',       type: 'percent',    value: 20,  label: 'Renewal — 20%' }
+    ],
+    JOURNEY: [
+      ['Express interest', 'Tell us about your company and developments.'],
+      ['Qualification', 'CoDev reviews and approves your developer account.'],
+      ['Activate account', 'Approved developers access the portal.'],
+      ['Choose a package', 'Compare plans, billing periods and terms.'],
+      ['Apply a voucher', 'Enter any code — we validate eligibility and revise the total.'],
+      ['Checkout', 'Pay by card/transfer, or activate a complimentary plan — get a receipt.'],
+      ['Create listings', 'Add property details, pricing, media and documents.'],
+      ['Review', 'CoDev completes listing checks and approves or returns for correction.'],
+      ['Publish', 'Only approved listings with valid entitlements go live.'],
+      ['Manage & grow', 'Track enquiries, buy promotions, monitor performance and renew.']
+    ],
     ADMIN_EMAIL: 'admin@codevproperty.com',
     ROLES: ['investor', 'developer', 'visitor'],
     // Suggested locations for the List-a-property form (developers can type any location too).
@@ -433,6 +503,21 @@ window.CODEV = (function () {
         if (patch.status) { body.reviewed_by = (s && s.user && s.user.id) || null; body.reviewed_at = nowISO(); }
         return sb('/rest/v1/eoi_applications?id=eq.' + id, { method: 'PATCH', body, prefer: 'return=representation' }); },
     },
+    // Subscription / advertising / buyer orders (developer-services checkout).
+    orders: {
+      async add(o) { const s = getSession();
+        const row = { ref: o.ref, kind: o.kind, item_id: o.itemId || null, item_name: o.itemName || null,
+          billing: o.billing || null, base_amount: o.baseAmount || 0, voucher_code: o.voucherCode || null,
+          discount: o.discount || 0, total: o.total || 0, currency: o.currency || 'NGN',
+          status: o.status || 'pending', method: o.method || null,
+          user_email: (s && s.user && s.user.email) || o.email || null,
+          user_id: (s && s.user && s.user.id) || null, meta: o.meta || {} };
+        return sb('/rest/v1/codev_orders', { method: 'POST', body: row, prefer: 'return=representation' }); },
+      async listMine() { const s = getSession(); if (!s || !s.user) return [];
+        return sb('/rest/v1/codev_orders?user_id=eq.' + s.user.id + '&order=created_at.desc&select=*'); },
+      async listAll() { return sb('/rest/v1/codev_orders?order=created_at.desc&select=*'); },
+      async setStatus(id, status) { return sb('/rest/v1/codev_orders?id=eq.' + id, { method: 'PATCH', body: { status }, prefer: 'return=representation' }); },
+    },
     // Platform settings (super-admin editable). FX rates convert investor amount bands from USD.
     settings: {
       async getFx() { try { const r = await sb('/rest/v1/platform_settings?key=eq.fx&select=value', { anon: true });
@@ -596,6 +681,14 @@ window.CODEV = (function () {
         list.unshift(r); wr('codev_eoi', list); return r; },
       async listAll() { return rd('codev_eoi', []); },
       async update(id, patch) { const list = rd('codev_eoi', []); const i = list.findIndex(x => x.id === id); if (i < 0) return; list[i] = { ...list[i], ...patch, reviewed_at: nowISO() }; wr('codev_eoi', list); return list[i]; },
+    },
+    orders: {
+      async add(o) { const list = rd('codev_orders', []); const s = rd(L.sess, null);
+        const r = { id: uid(), created_at: nowISO(), user_email: (s && s.email) || o.email || '', ...o };
+        list.unshift(r); wr('codev_orders', list); return r; },
+      async listMine() { const s = rd(L.sess, null); const list = rd('codev_orders', []); return s ? list.filter(x => (x.user_email || '') === s.email) : []; },
+      async listAll() { return rd('codev_orders', []); },
+      async setStatus(id, status) { const list = rd('codev_orders', []); const i = list.findIndex(x => x.id === id); if (i < 0) return; list[i].status = status; wr('codev_orders', list); return list[i]; },
     },
     settings: {
       async getFx() { return Object.assign({}, CFG.FX_DEFAULT, rd('codev_fx', {})); },
