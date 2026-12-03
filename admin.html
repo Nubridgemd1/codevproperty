@@ -62,7 +62,7 @@
 <div class="toast" id="toast"></div>
 <div class="modal-bg" id="modal"><div class="modal wide"><div class="spread" style="margin-bottom:14px"><h3 id="mTitle" style="margin:0">Edit</h3><button class="btn ghost sm" onclick="ADMIN.closeModal()">✕</button></div><div id="mBody"></div></div></div>
 
-<script src="data.js?v=36"></script>
+<script src="data.js?v=39"></script>
 <script>
 (function(){
   const { CFG, auth, db, fmtN, esc } = window.CODEV;
@@ -154,7 +154,7 @@
   function renderTabs(){ const tabs=[];
     if(isFullAdmin()){ tabs.push(['properties','Developments']); }
     if(canLegal()){ tabs.push(['legal','Legal review']); }
-    if(isFullAdmin()){ tabs.push(['investors','Investors'],['accounts','Accounts']); if(can('manage_admins')) tabs.push(['admins','Admins &amp; roles']); }
+    if(isFullAdmin()){ tabs.push(['investors','Investors'],['accounts','Accounts'],['orders','Orders']); if(can('manage_admins')) tabs.push(['admins','Admins &amp; roles']); }
     if(can('verify_accounts')) tabs.push(['applications','Applications']);
     if(!tabs.length) tabs.push(['legal','Legal review']);
     if(!tabs.some(x=>x[0]===curTab)) curTab=tabs[0][0];
@@ -162,6 +162,7 @@
   function tab(t){ curTab=t; renderTabs();
     if(t==='investors'){ $('#panel').innerHTML='<div class="card pad muted">Loading investor pipeline…</div>'; loadInvestors(); return; }
     if(t==='applications'){ $('#panel').innerHTML='<div class="card pad muted">Loading applications…</div>'; loadApplications(); return; }
+    if(t==='orders'){ $('#panel').innerHTML='<div class="card pad muted">Loading orders…</div>'; loadOrders(); return; }
     if(t==='legal'){ loadLegal(); return; }
     $('#panel').innerHTML = t==='admins'?adminsPanel():(t==='accounts'?accountsPanel():propertiesPanel()); }
 
@@ -828,7 +829,47 @@
     return false; }
 
   function closeModal(){ $('#modal').classList.remove('show'); }
-  window.ADMIN={login,lock,tab,setStatus,setSold,copyRef,onTypeChange,addItem,delItem,itemSet,itemSize,reviewDoc,uploadDoc,revokeAccess,reinstateAccess,dealLog,openQueries,postCounselQuery,resolveQuery,openReport,issueReport,openTx,createTx,setTxStatus,txAttach,completeTx,txSetUnit,txAddPay,txPaySet,txDelPay,admAccess,delProp,editProp,saveProp,newProp,createProp,itemCoords,reviewQ,saveQ,saveFx,addMs,delMs,msSet,addPay,delPay,paySet,addPhotos,delImg,makeCover,addAcc,saveAcc,editAcctEmail,saveAcctEmail,setRole,toggleStatus,setAcctStatus,delAcc,viewDev,openDevFile,openDevExtra,editDev,saveDev,devDoc,devDocView,devDocClear,devExtraAdd,devExtraDel,devExtraFile,devExtraView,closeModal,forgot,backToLogin,forgotSend,forgotReset,
+  // ---------- ORDERS (developer subscriptions / advertising / payments) ----------
+  let ORDERS=[], ORDFILTER='all';
+  const ORDSTAT={ pending:['Pending','pending'], active:['Active','verified'], paid:['Paid','verified'], cancelled:['Cancelled','rejected'] };
+  const oLabel=(s)=>(ORDSTAT[s]||[s||'—','role'])[0]; const oCls=(s)=>(ORDSTAT[s]||['','role'])[1];
+  const KINDLBL={ subscription:'Subscription', advertising:'Advertising', payment:'Payment' };
+  async function loadOrders(){
+    try{ ORDERS=await db.orders.listAll(); }
+    catch(e){ if(/codev_orders|relation|does not exist|not found|42P01|schema cache|\(40[0-4]\)|permission/i.test((e&&e.message)||'')){ $('#panel').innerHTML='<div class="card pad"><b>Orders need a one-time backend setup.</b><p class="small muted" style="margin:8px 0 0">Run <code>SUBSCRIPTIONS.sql</code> in the Supabase SQL editor, then reload this page.</p></div>'; return; } ORDERS=[]; }
+    $('#panel').innerHTML=ordersPanel();
+  }
+  function ordersPanel(){
+    const paidish=ORDERS.filter(o=>o.status==='paid'||o.status==='active');
+    const revenue=paidish.reduce((n,o)=>n+(Number(o.total)||0),0);
+    const pend=ORDERS.filter(o=>o.status==='pending').length;
+    const mx=[['Orders',ORDERS.length],['Awaiting confirmation',pend],['Active / paid',paidish.length],['Revenue (confirmed)',fmtN(revenue)]];
+    const fbtn=(k,l)=>`<button class="tab ${ORDFILTER===k?'active':''}" onclick="ADMIN.orderFilter('${k}')">${l}</button>`;
+    const list=ORDFILTER==='all'?ORDERS:ORDERS.filter(o=>o.status===ORDFILTER);
+    const rows=list.map(o=>{
+      const disc=Number(o.discount)||0, tot=Number(o.total)||0;
+      const itemLine=esc(o.item_name||o.kind||'—')+(o.billing?` <span class="tiny muted">· ${esc(o.billing)}</span>`:'');
+      const voucher=o.voucher_code?`<div class="tiny muted">${esc(o.voucher_code)} · −${fmtN(disc)}</div>`:'';
+      const method=o.method?`<div class="tiny muted">${esc(String(o.method).replace(/_/g,' '))}</div>`:'';
+      const sel=`<select onchange="ADMIN.orderStatus('${o.id}',this.value)">${['pending','active','paid','cancelled'].map(s=>`<option ${s===(o.status||'pending')?'selected':''}>${s}</option>`).join('')}</select>`;
+      return `<tr>
+        <td class="tiny muted">${esc(o.ref||'')}<div>${esc(String(o.created_at||'').slice(0,10))}</div></td>
+        <td><span class="badge role">${esc(KINDLBL[o.kind]||o.kind||'—')}</span><div style="margin-top:3px">${itemLine}</div></td>
+        <td class="tiny">${esc(o.user_email||'—')}</td>
+        <td style="text-align:right"><b>${fmtN(tot)}</b>${voucher}${method}</td>
+        <td><span class="badge ${oCls(o.status)}">${esc(oLabel(o.status))}</span></td>
+        <td style="min-width:120px">${sel}</td></tr>`;
+    }).join('');
+    return `<div class="card pad" style="margin-bottom:16px"><div class="grid g4">${mx.map(m=>`<div class="stat"><div class="n">${m[1]}</div><div class="l">${m[0]}</div></div>`).join('')}</div>
+      <p class="tiny muted" style="margin:12px 0 0">Developer subscriptions, advertising and add-on purchases from the <b>For Developers</b> checkout. Confirm a bank transfer by setting the order to <b>active</b> (or <b>paid</b>); card payments arrive already paid.</p></div>
+      <div class="tabs" style="margin-bottom:12px">${fbtn('all','All')}${fbtn('pending','Pending')}${fbtn('active','Active')}${fbtn('paid','Paid')}${fbtn('cancelled','Cancelled')}</div>
+      <div class="card" style="overflow-x:auto"><table class="rtable"><thead><tr><th>Ref / date</th><th>Item</th><th>Developer</th><th style="text-align:right">Total</th><th>Status</th><th>Set status</th></tr></thead>
+      <tbody>${rows||`<tr><td colspan="6" class="muted tiny" style="padding:16px">No orders yet. They appear here when a developer checks out on the For Developers page.</td></tr>`}</tbody></table></div>`;
+  }
+  function orderFilter(k){ ORDFILTER=k; $('#panel').innerHTML=ordersPanel(); }
+  async function orderStatus(id,s){ try{ await db.orders.setStatus(id,s); const o=ORDERS.find(x=>x.id===id); if(o)o.status=s; $('#panel').innerHTML=ordersPanel(); toast('Order updated'); }catch(e){ toast((e&&e.message)||'Could not update order'); } }
+
+  window.ADMIN={login,lock,tab,setStatus,setSold,copyRef,orderFilter,orderStatus,onTypeChange,addItem,delItem,itemSet,itemSize,reviewDoc,uploadDoc,revokeAccess,reinstateAccess,dealLog,openQueries,postCounselQuery,resolveQuery,openReport,issueReport,openTx,createTx,setTxStatus,txAttach,completeTx,txSetUnit,txAddPay,txPaySet,txDelPay,admAccess,delProp,editProp,saveProp,newProp,createProp,itemCoords,reviewQ,saveQ,saveFx,addMs,delMs,msSet,addPay,delPay,paySet,addPhotos,delImg,makeCover,addAcc,saveAcc,editAcctEmail,saveAcctEmail,setRole,toggleStatus,setAcctStatus,delAcc,viewDev,openDevFile,openDevExtra,editDev,saveDev,devDoc,devDocView,devDocClear,devExtraAdd,devExtraDel,devExtraFile,devExtraView,closeModal,forgot,backToLogin,forgotSend,forgotReset,
     addAdmin,admTab,saveAdmin,editRights,saveRights,revokeAdmin,applyPreset,filterProps,
     loadApplications,reviewEoi,eoiFilter,saveEoi};
 
