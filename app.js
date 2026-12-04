@@ -264,7 +264,7 @@
 
   // ---- views (return HTML strings; data passed in) ----
   const V = {
-    home(opps, counts) { const devCount = new Set(opps.map(o => o.developer).filter(Boolean)).size; return `<section class="hero"><div class="wrap" style="padding:66px 22px 60px;text-align:left">
+    home() { return `<section class="hero"><div class="wrap" style="padding:60px 22px 52px;text-align:left">
       <span class="eyebrow" style="letter-spacing:.12em">🌍 Co-development · Property · Global access</span>
       <h1 style="font-size:clamp(28px,4.6vw,50px);line-height:1.08;margin:14px 0 14px;max-width:none">Co-develop <em style="font-style:italic;color:var(--bronze2)">exceptional</em> property.<br>Participate from the start.</h1>
       <p class="muted" style="font-size:17px;max-width:60ch;margin:0 0 24px">CoDev brings buyers, developers and capital together through a transparent, professionally governed platform — creating access to carefully selected property developments from inception to completion.</p>
@@ -273,14 +273,19 @@
       <div style="display:flex;justify-content:flex-start">${flowStrip()}</div>
       <div class="hero-stats">
         <div><div class="n">Nationwide</div><div class="l">Prime markets across Nigeria<br><span style="opacity:.72">Lagos · Abuja · Port Harcourt &amp; beyond</span></div></div>
-        <div><div class="n">${opps.length}</div><div class="l">Curated opportunities</div></div>
-        <div><div class="n">${devCount}</div><div class="l">Verified developers</div></div>
+        <div><div class="n" id="stOpps">—</div><div class="l">Curated opportunities</div></div>
+        <div><div class="n" id="stDevs">—</div><div class="l">Verified developers</div></div>
         <div><div class="n">Milestone</div><div class="l">Escrow-governed funding</div></div>
       </div></div></section>
+      <section id="codevReelWrap" class="reel-band" style="display:none"><div class="wrap" style="padding:30px 22px 2px">
+        <div class="center" style="max-width:620px;margin:0 auto 16px"><span class="eyebrow">A glimpse of the portfolio</span>
+          <h2 style="margin:4px 0 4px;font-size:26px">Real developments, flowing by</h2>
+          <p class="muted" style="margin:0">A live look at verified developments listed across Nigeria — tap any to explore.</p></div></div>
+        <div class="codev-reel"><div class="edge l"></div><div class="edge r"></div><div class="reel-track" id="codevReel"></div></div></section>
       <section class="wrap" style="padding:44px 22px"><div class="center" style="max-width:640px;margin:0 auto 22px">
         <span class="eyebrow">Curated Opportunities</span><h2 style="margin:4px 0 6px;font-size:28px">Featured developments</h2>
         <p class="muted" style="margin:0">Every opportunity is verified and approved before it reaches the marketplace — trust before conversion.</p></div>
-        <div class="grid g3">${opps.slice(0, 3).map(oppCard).join('') || empty('No verified opportunities yet.')}</div>
+        <div class="grid g3" id="homeFeatured">${homeSkeleton()}</div>
         <div class="center" style="margin-top:24px"><a class="btn" href="#/opportunities">View all opportunities →</a></div></section>
       ${modelSection()}${trustSection()}${partnersSection()}${ctaSection()}`; },
     opportunities(opps) { _opps = opps; return sec('All opportunities', 'Every listing here has been verified by our admin team. Filter by location or search as new developments are listed.', `${oppFilterBar(opps)}<div id="oppGrid">${oppGridHtml(opps)}</div>`); },
@@ -987,6 +992,37 @@
     return false; }
 
   // ---- router (async) ----
+  // ---- Landing page: instant shell + async fill + glossy photo reel ----
+  function homeSkeleton() { return Array.from({ length: 3 }).map(() => `<div class="card opp-card"><div class="ph skel"></div><div class="opp-body"><div class="skel sl" style="width:42%"></div><div class="skel sl" style="width:85%;height:15px;margin-top:8px"></div><div class="skel sl" style="width:100%;margin-top:10px"></div><div class="skel sl" style="width:88%"></div></div></div>`).join(''); }
+  function reelTileHtml(o) { const img = o.images && o.images[0]; if (!img) return '';
+    return `<a class="rtile" href="#/opp/${o.id}">${o.sold ? '<span class="vpill sold">SOLD</span>' : '<span class="vpill">✓ Verified</span>'}<img src="${img}" alt="${esc(o.title || 'Development')}" loading="lazy"><div class="rcap"><div class="loc">📍 ${esc(o.location || '')}</div><div class="ttl">${esc(o.title || '')}</div></div></a>`; }
+  function fillHome(opps, counts) { opps = opps || [];
+    const fg = document.getElementById('homeFeatured'); if (fg) fg.innerHTML = opps.slice(0, 3).map(oppCard).join('') || empty('No verified opportunities yet.');
+    const so = document.getElementById('stOpps'); if (so) so.textContent = (counts && counts.opps != null) ? counts.opps : opps.length;
+    const sd = document.getElementById('stDevs'); if (sd) sd.textContent = (counts && counts.devs) || (new Set(opps.map(o => o.developer).filter(Boolean)).size || '—');
+    const wrap = document.getElementById('codevReelWrap'), track = document.getElementById('codevReel');
+    if (wrap && track) {
+      const withImg = opps.filter(o => o.images && o.images[0]).slice(0, 12);
+      if (withImg.length >= 3) {
+        const tiles = withImg.map(reelTileHtml).join(''); track.innerHTML = tiles + tiles; wrap.style.display = '';   // duplicate set → seamless loop
+        const reel = wrap.querySelector('.codev-reel');
+        if (reel) { reel.style.setProperty('--reel-dur', (withImg.length * 4.2) + 's');                               // constant pace regardless of count
+          reel.addEventListener('touchstart', () => reel.classList.add('paused'), { passive: true });                 // pause on touch so tiles are tappable
+          reel.addEventListener('touchend', () => { clearTimeout(reel._t); reel._t = setTimeout(() => reel.classList.remove('paused'), 2500); }, { passive: true }); }
+      } else { wrap.style.display = 'none'; }
+    }
+    adaptCovers();
+  }
+  function renderHome(activate) {
+    app.innerHTML = V.home(); window.scrollTo(0, 0);
+    if (activate && !me()) openAuth('signup');
+    db.properties.listPublic().then(async (opps) => {
+      let devs = '—', inv = '—';
+      try { const roles = CFG.configured ? await db.profiles.listRoles() : []; const d = roles.filter(r => r === 'developer').length, i = roles.filter(r => r === 'investor').length; devs = d || '—'; inv = i || '—'; } catch {}
+      fillHome(opps, { opps: opps.length, devs, investors: inv });
+    }).catch(() => fillHome([], { opps: 0, devs: '—', investors: '—' }));
+  }
+
   async function route() {
     const h = (location.hash || '#/').slice(2); const [path, arg] = h.split('/');
     const gated = ['list', 'investor', 'developer', 'account', 'docs', 'dealroom', 'deals'];
@@ -994,11 +1030,12 @@
     if (gated.includes(path) && mfaGate()) { app.innerHTML = sec('Two-factor required', 'Complete two-factor authentication to continue.', ''); return; }
     // Admin-verification gate: a signed-in account holder cannot operate, list or view until approved.
     if (needsApproval()) { try { await auth.refreshProfile(); } catch {} if (needsApproval()) { app.innerHTML = pendingScreen(); return; } }
+    // Landing page paints instantly (static hero) and fills data async — no full-page "Loading…".
+    if (path === '' || path === undefined || path === 'activate') { renderHome(path === 'activate'); return; }
     app.innerHTML = loading();
     try {
       const u = me();
-      if (path === '' || path === undefined) { const opps = await db.properties.listPublic(); let devs = 0, inv = 0; try { const roles = CFG.configured ? await db.profiles.listRoles() : []; devs = roles.filter(r => r === 'developer').length; inv = roles.filter(r => r === 'investor').length; } catch {} app.innerHTML = V.home(opps, { opps: opps.length, devs: devs || '—', investors: inv || '—' }); }
-      else if (path === 'opportunities') app.innerHTML = V.opportunities(await db.properties.listPublic());
+      if (path === 'opportunities') app.innerHTML = V.opportunities(await db.properties.listPublic());
       else if (path === 'opp') { const p = await db.properties.byId(arg); const dstat = p ? await db.documents.statusForProperty(arg) : []; app.innerHTML = V.opp(p, dstat); }
       else if (path === 'docs') { const p = await db.properties.byId(arg); let docs = [], queries = [], report = null;
         if (p) { docs = await db.documents.listForProperty(arg).catch(() => []); queries = await db.legalQueries.list(arg).catch(() => []); report = await db.legalReports.latest(arg).catch(() => null); }
@@ -1018,8 +1055,7 @@
       else if (path === 'developer') { try { await auth.refreshProfile(); } catch {} app.innerHTML = V.developer(u, await db.properties.listMine()); }
       else if (path === 'account') app.innerHTML = V.account(u, await db.properties.listMine());
       else if (path === 'deals') { const p = arg ? await db.properties.byId(arg) : null; let txs = []; if (p) { try { txs = await db.transactions.listForProperty(p.id); } catch {} } app.innerHTML = V.deals(u, p, txs); }
-      else if (path === 'activate') { const opps = await db.properties.listPublic(); app.innerHTML = V.home(opps, { opps: opps.length, devs: '—', investors: '—' }); if (!me()) openAuth('signup'); }
-      else { const opps = await db.properties.listPublic(); app.innerHTML = V.home(opps, { opps: opps.length, devs: '—', investors: '—' }); }
+      else { renderHome(false); return; }
     } catch (err) { app.innerHTML = sec('Something went wrong', err.message || 'Please try again.', ''); }
     adaptCovers();
     window.scrollTo(0, 0);
