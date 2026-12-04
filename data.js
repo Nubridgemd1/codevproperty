@@ -326,6 +326,13 @@ window.CODEV = (function () {
   const sbDB = {
     properties: {
       async listPublic() { return propCards('status=eq.verified&order=created_at.desc', { anon: true }); },
+      // A few photos per verified listing (cover + interiors) for the landing reel — lean: only the
+      // first 3 image slots, not every base64 photo. Falls back to cover-only on older schema.
+      async reelImages() {
+        const base = 'status=eq.verified&order=created_at.desc&limit=12';
+        try { return await sb('/rest/v1/properties?' + base + '&select=id,title,location,sold,img0:images->0,img1:images->1,img2:images->2', { anon: true }); }
+        catch (e) { try { return await sb('/rest/v1/properties?' + base + '&select=id,title,location,sold,img0:images->0', { anon: true }); } catch (_) { return []; } }
+      },
       async listMine() { const s = getSession(); if (!s) return []; return propCards('submitted_by=eq.' + s.user.id + '&order=created_at.desc'); },
       async listAll() { return (await sb('/rest/v1/properties?order=created_at.desc&select=*')).map(toProp); },
       async byId(id) { const r = await sb('/rest/v1/properties?id=eq.' + id + '&select=*', { anon: true }); return r && r[0] ? toProp(r[0]) : null; },
@@ -640,6 +647,7 @@ window.CODEV = (function () {
   const localDB = {
     properties: {
       async listPublic() { return rd(L.prop, []).filter(p => p.status === 'verified'); },
+      async reelImages() { return rd(L.prop, []).filter(p => p.status === 'verified').slice(0, 12).map(p => ({ id: p.id, title: p.title, location: p.location, sold: p.sold, img0: (p.images || [])[0] || null, img1: (p.images || [])[1] || null, img2: (p.images || [])[2] || null })); },
       async listMine() { const s = rd(L.sess, null); return s ? rd(L.prop, []).filter(p => (p.submittedBy || '').toLowerCase() === s.email.toLowerCase()) : []; },
       async listAll() { return rd(L.prop, []); },
       async byId(id) { return rd(L.prop, []).find(p => p.id === id); },

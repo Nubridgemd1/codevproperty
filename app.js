@@ -279,8 +279,8 @@
       </div></div></section>
       <section id="codevReelWrap" class="reel-band" style="display:none"><div class="wrap" style="padding:30px 22px 2px">
         <div class="center" style="max-width:620px;margin:0 auto 16px"><span class="eyebrow">A glimpse of the portfolio</span>
-          <h2 style="margin:4px 0 4px;font-size:26px">Real developments, flowing by</h2>
-          <p class="muted" style="margin:0">A live look at verified developments listed across Nigeria — tap any to explore.</p></div></div>
+          <h2 style="margin:4px 0 4px;font-size:26px">Inside the developments</h2>
+          <p class="muted" style="margin:0">Interiors and exteriors from verified developments across Nigeria — tap any to explore.</p></div></div>
         <div class="codev-reel"><div class="edge l"></div><div class="edge r"></div><div class="reel-track" id="codevReel"></div></div></section>
       <section class="wrap" style="padding:44px 22px"><div class="center" style="max-width:640px;margin:0 auto 22px">
         <span class="eyebrow">Curated Opportunities</span><h2 style="margin:4px 0 6px;font-size:28px">Featured developments</h2>
@@ -994,24 +994,33 @@
   // ---- router (async) ----
   // ---- Landing page: instant shell + async fill + glossy photo reel ----
   function homeSkeleton() { return Array.from({ length: 3 }).map(() => `<div class="card opp-card"><div class="ph skel"></div><div class="opp-body"><div class="skel sl" style="width:42%"></div><div class="skel sl" style="width:85%;height:15px;margin-top:8px"></div><div class="skel sl" style="width:100%;margin-top:10px"></div><div class="skel sl" style="width:88%"></div></div></div>`).join(''); }
-  function reelTileHtml(o) { const img = o.images && o.images[0]; if (!img) return '';
-    return `<a class="rtile" href="#/opp/${o.id}">${o.sold ? '<span class="vpill sold">SOLD</span>' : '<span class="vpill">✓ Verified</span>'}<img src="${img}" alt="${esc(o.title || 'Development')}" loading="lazy"><div class="rcap"><div class="loc">📍 ${esc(o.location || '')}</div><div class="ttl">${esc(o.title || '')}</div></div></a>`; }
+  function reelTile(t) { if (!t.img) return '';
+    return `<a class="rtile" href="#/opp/${t.id}">${t.sold ? '<span class="vpill sold">SOLD</span>' : '<span class="vpill">✓ Verified</span>'}<img src="${t.img}" alt="${esc(t.title || 'Development')}" loading="lazy"><div class="rcap"><div class="loc">📍 ${esc(t.location || '')}</div><div class="ttl">${esc(t.title || '')}</div></div></a>`; }
   function fillHome(opps, counts) { opps = opps || [];
     const fg = document.getElementById('homeFeatured'); if (fg) fg.innerHTML = opps.slice(0, 3).map(oppCard).join('') || empty('No verified opportunities yet.');
     const so = document.getElementById('stOpps'); if (so) so.textContent = (counts && counts.opps != null) ? counts.opps : opps.length;
     const sd = document.getElementById('stDevs'); if (sd) sd.textContent = (counts && counts.devs) || (new Set(opps.map(o => o.developer).filter(Boolean)).size || '—');
-    const wrap = document.getElementById('codevReelWrap'), track = document.getElementById('codevReel');
-    if (wrap && track) {
-      const withImg = opps.filter(o => o.images && o.images[0]).slice(0, 12);
-      if (withImg.length >= 3) {
-        const tiles = withImg.map(reelTileHtml).join(''); track.innerHTML = tiles + tiles; wrap.style.display = '';   // duplicate set → seamless loop
-        const reel = wrap.querySelector('.codev-reel');
-        if (reel) { reel.style.setProperty('--reel-dur', (withImg.length * 4.2) + 's');                               // constant pace regardless of count
-          reel.addEventListener('touchstart', () => reel.classList.add('paused'), { passive: true });                 // pause on touch so tiles are tappable
-          reel.addEventListener('touchend', () => { clearTimeout(reel._t); reel._t = setTimeout(() => reel.classList.remove('paused'), 2500); }, { passive: true }); }
-      } else { wrap.style.display = 'none'; }
-    }
     adaptCovers();
+  }
+  // Glossy reel from a few photos per listing (cover + interiors). Covers first, then interiors —
+  // so adjacent tiles are different developments and the inside shots flow in after.
+  function fillReel(rows) {
+    const wrap = document.getElementById('codevReelWrap'), track = document.getElementById('codevReel');
+    if (!wrap || !track) return;
+    rows = rows || [];
+    const cols = [[], [], []];
+    rows.forEach(r => { const m = { id: r.id, title: r.title, location: r.location, sold: r.sold };
+      if (r.img0) cols[0].push(Object.assign({ img: r.img0 }, m));
+      if (r.img1) cols[1].push(Object.assign({ img: r.img1 }, m));
+      if (r.img2) cols[2].push(Object.assign({ img: r.img2 }, m)); });
+    const tiles = cols[1].concat(cols[2], cols[0]).slice(0, 15);   // lead with interior shots, then more, then covers
+    if (tiles.length >= 3) {
+      const html = tiles.map(reelTile).join(''); track.innerHTML = html + html; wrap.style.display = '';   // duplicate → seamless loop
+      const reel = wrap.querySelector('.codev-reel');
+      if (reel) { reel.style.setProperty('--reel-dur', (tiles.length * 4.2) + 's');
+        reel.addEventListener('touchstart', () => reel.classList.add('paused'), { passive: true });
+        reel.addEventListener('touchend', () => { clearTimeout(reel._t); reel._t = setTimeout(() => reel.classList.remove('paused'), 2500); }, { passive: true }); }
+    } else { wrap.style.display = 'none'; }
   }
   function renderHome(activate) {
     app.innerHTML = V.home(); window.scrollTo(0, 0);
@@ -1021,6 +1030,7 @@
       try { const roles = CFG.configured ? await db.profiles.listRoles() : []; const d = roles.filter(r => r === 'developer').length, i = roles.filter(r => r === 'investor').length; devs = d || '—'; inv = i || '—'; } catch {}
       fillHome(opps, { opps: opps.length, devs, investors: inv });
     }).catch(() => fillHome([], { opps: 0, devs: '—', investors: '—' }));
+    db.properties.reelImages().then(fillReel).catch(() => {});
   }
 
   async function route() {
