@@ -62,7 +62,7 @@
 <div class="toast" id="toast"></div>
 <div class="modal-bg" id="modal"><div class="modal wide"><div class="spread" style="margin-bottom:14px"><h3 id="mTitle" style="margin:0">Edit</h3><button class="btn ghost sm" onclick="ADMIN.closeModal()">✕</button></div><div id="mBody"></div></div></div>
 
-<script src="data.js?v=39"></script>
+<script src="data.js?v=41"></script>
 <script>
 (function(){
   const { CFG, auth, db, fmtN, esc } = window.CODEV;
@@ -154,7 +154,7 @@
   function renderTabs(){ const tabs=[];
     if(isFullAdmin()){ tabs.push(['properties','Developments']); }
     if(canLegal()){ tabs.push(['legal','Legal review']); }
-    if(isFullAdmin()){ tabs.push(['investors','Investors'],['accounts','Accounts'],['orders','Orders']); if(can('manage_admins')) tabs.push(['admins','Admins &amp; roles']); }
+    if(isFullAdmin()){ tabs.push(['investors','Investors'],['accounts','Accounts'],['orders','Orders'],['reel','Reel photos']); if(can('manage_admins')) tabs.push(['admins','Admins &amp; roles']); }
     if(can('verify_accounts')) tabs.push(['applications','Applications']);
     if(!tabs.length) tabs.push(['legal','Legal review']);
     if(!tabs.some(x=>x[0]===curTab)) curTab=tabs[0][0];
@@ -163,6 +163,7 @@
     if(t==='investors'){ $('#panel').innerHTML='<div class="card pad muted">Loading investor pipeline…</div>'; loadInvestors(); return; }
     if(t==='applications'){ $('#panel').innerHTML='<div class="card pad muted">Loading applications…</div>'; loadApplications(); return; }
     if(t==='orders'){ $('#panel').innerHTML='<div class="card pad muted">Loading orders…</div>'; loadOrders(); return; }
+    if(t==='reel'){ $('#panel').innerHTML='<div class="card pad muted">Loading reel photos…</div>'; loadReel(); return; }
     if(t==='legal'){ loadLegal(); return; }
     $('#panel').innerHTML = t==='admins'?adminsPanel():(t==='accounts'?accountsPanel():propertiesPanel()); }
 
@@ -869,7 +870,32 @@
   function orderFilter(k){ ORDFILTER=k; $('#panel').innerHTML=ordersPanel(); }
   async function orderStatus(id,s){ try{ await db.orders.setStatus(id,s); const o=ORDERS.find(x=>x.id===id); if(o)o.status=s; $('#panel').innerHTML=ordersPanel(); toast('Order updated'); }catch(e){ toast((e&&e.message)||'Could not update order'); } }
 
-  window.ADMIN={login,lock,tab,setStatus,setSold,copyRef,orderFilter,orderStatus,onTypeChange,addItem,delItem,itemSet,itemSize,reviewDoc,uploadDoc,revokeAccess,reinstateAccess,dealLog,openQueries,postCounselQuery,resolveQuery,openReport,issueReport,openTx,createTx,setTxStatus,txAttach,completeTx,txSetUnit,txAddPay,txPaySet,txDelPay,admAccess,delProp,editProp,saveProp,newProp,createProp,itemCoords,reviewQ,saveQ,saveFx,addMs,delMs,msSet,addPay,delPay,paySet,addPhotos,delImg,makeCover,addAcc,saveAcc,editAcctEmail,saveAcctEmail,setRole,toggleStatus,setAcctStatus,delAcc,viewDev,openDevFile,openDevExtra,editDev,saveDev,devDoc,devDocView,devDocClear,devExtraAdd,devExtraDel,devExtraFile,devExtraView,closeModal,forgot,backToLogin,forgotSend,forgotReset,
+  // ---------- REEL PHOTOS (admin-curated landing reel) ----------
+  let REELP=[];
+  async function loadReel(){
+    try{ REELP=await db.reel.list(); }
+    catch(e){ if(/codev_reel|relation|does not exist|not found|42P01|schema cache|\(40[0-4]\)|permission/i.test((e&&e.message)||'')){ $('#panel').innerHTML='<div class="card pad"><b>Reel photos need a one-time backend setup.</b><p class="small muted" style="margin:8px 0 0">Run <code>REEL-PHOTOS.sql</code> in the Supabase SQL editor, then reload this page.</p></div>'; return; } REELP=[]; }
+    $('#panel').innerHTML=reelPanel();
+  }
+  function reelPanel(){
+    const grid = REELP.length ? REELP.map(p=>`<div class="ph-thumb"><img src="${esc(p.img)}" alt=""><button type="button" class="rmimg" aria-label="Remove photo" onclick="ADMIN.delReelPhoto('${esc(p.id)}')">✕</button></div>`).join('') : '<p class="muted tiny" style="padding:8px 2px">No reel photos yet — upload some above. While none are here, the home reel automatically uses your listing photos.</p>';
+    return `<div class="card pad" style="margin-bottom:14px">
+      <div class="spread" style="margin-bottom:6px"><h3 style="margin:0;font-size:17px">Home-page reel photos</h3><span class="badge role">${REELP.length} photo${REELP.length===1?'':'s'}</span></div>
+      <p class="tiny muted" style="margin:0 0 10px">These photos appear in the glossy reel on the landing page. <b>While any photos are here, they replace the automatic listing reel</b> — remove all to revert. Only admins can manage these.</p>
+      <label class="photo-drop"><input type="file" accept="image/*,.heic,.heif" multiple onchange="ADMIN.addReelPhoto(this)"><span class="pd-inner">📷 Add reel photos (interiors, exteriors, lifestyle)</span></label>
+      <div id="reelGrid" class="photo-grid" style="margin-top:12px">${grid}</div></div>`;
+  }
+  async function addReelPhoto(input){
+    const files=Array.from(input.files||[]); input.value=''; if(!files.length) return;
+    const label=input.closest('.photo-drop')&&input.closest('.photo-drop').querySelector('.pd-inner'); const prev=label&&label.textContent; if(label)label.textContent='Uploading…';
+    let ok=0;
+    for(const f of files){ const d=await compressImg(f); if(!d) continue; try{ await db.reel.add({ img:d, sort:(REELP.length+ok) }); ok++; }catch(e){ toast((e&&e.message)||'Upload failed'); } }
+    if(label&&prev)label.textContent=prev;
+    toast(ok?('Added '+ok+' photo'+(ok>1?'s':'')+' to the reel'):'No photos added'); loadReel();
+  }
+  async function delReelPhoto(id){ try{ await db.reel.remove(id); toast('Removed from reel'); }catch(e){ toast((e&&e.message)||'Could not remove'); } loadReel(); }
+
+  window.ADMIN={login,lock,tab,setStatus,setSold,copyRef,orderFilter,orderStatus,addReelPhoto,delReelPhoto,onTypeChange,addItem,delItem,itemSet,itemSize,reviewDoc,uploadDoc,revokeAccess,reinstateAccess,dealLog,openQueries,postCounselQuery,resolveQuery,openReport,issueReport,openTx,createTx,setTxStatus,txAttach,completeTx,txSetUnit,txAddPay,txPaySet,txDelPay,admAccess,delProp,editProp,saveProp,newProp,createProp,itemCoords,reviewQ,saveQ,saveFx,addMs,delMs,msSet,addPay,delPay,paySet,addPhotos,delImg,makeCover,addAcc,saveAcc,editAcctEmail,saveAcctEmail,setRole,toggleStatus,setAcctStatus,delAcc,viewDev,openDevFile,openDevExtra,editDev,saveDev,devDoc,devDocView,devDocClear,devExtraAdd,devExtraDel,devExtraFile,devExtraView,closeModal,forgot,backToLogin,forgotSend,forgotReset,
     addAdmin,admTab,saveAdmin,editRights,saveRights,revokeAdmin,applyPreset,filterProps,
     loadApplications,reviewEoi,eoiFilter,saveEoi};
 

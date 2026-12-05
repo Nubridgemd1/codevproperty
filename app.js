@@ -1022,6 +1022,23 @@
         reel.addEventListener('touchend', () => { clearTimeout(reel._t); reel._t = setTimeout(() => reel.classList.remove('paused'), 2500); }, { passive: true }); }
     } else { wrap.style.display = 'none'; }
   }
+  function reelTileCurated(p) { if (!p.img) return '';
+    const href = p.href ? esc(p.href) : '#/opportunities';
+    const cap = (p.title || p.location) ? `<div class="rcap">${p.location ? `<div class="loc">📍 ${esc(p.location)}</div>` : ''}${p.title ? `<div class="ttl">${esc(p.title)}</div>` : ''}</div>` : '';
+    return `<a class="rtile" href="${href}"><img src="${p.img}" alt="${esc(p.title || 'CoDev development')}" loading="lazy">${cap}</a>`; }
+  // Admin-curated reel photos (take priority over the automatic listing reel when present).
+  function fillReelCurated(photos) {
+    const wrap = document.getElementById('codevReelWrap'), track = document.getElementById('codevReel');
+    if (!wrap || !track) return;
+    const tiles = (photos || []).filter(p => p && p.img).slice(0, 20);
+    if (!tiles.length) { wrap.style.display = 'none'; return; }
+    let base = tiles.slice(); while (base.length < 6) base = base.concat(tiles);   // keep the strip full even with a few photos
+    const html = base.map(reelTileCurated).join(''); track.innerHTML = html + html; wrap.style.display = '';   // duplicate → seamless loop
+    const reel = wrap.querySelector('.codev-reel');
+    if (reel) { reel.style.setProperty('--reel-dur', (base.length * 4.2) + 's');
+      reel.addEventListener('touchstart', () => reel.classList.add('paused'), { passive: true });
+      reel.addEventListener('touchend', () => { clearTimeout(reel._t); reel._t = setTimeout(() => reel.classList.remove('paused'), 2500); }, { passive: true }); }
+  }
   function renderHome(activate) {
     app.innerHTML = V.home(); window.scrollTo(0, 0);
     if (activate && !me()) openAuth('signup');
@@ -1030,7 +1047,11 @@
       try { const roles = CFG.configured ? await db.profiles.listRoles() : []; const d = roles.filter(r => r === 'developer').length, i = roles.filter(r => r === 'investor').length; devs = d || '—'; inv = i || '—'; } catch {}
       fillHome(opps, { opps: opps.length, devs, investors: inv });
     }).catch(() => fillHome([], { opps: 0, devs: '—', investors: '—' }));
-    db.properties.reelImages().then(fillReel).catch(() => {});
+    // Reel: admin-curated photos (if any) take priority; otherwise use listing photos.
+    db.reel.list().then(photos => {
+      if (photos && photos.length) fillReelCurated(photos);
+      else db.properties.reelImages().then(fillReel).catch(() => {});
+    }).catch(() => db.properties.reelImages().then(fillReel).catch(() => {}));
   }
 
   async function route() {

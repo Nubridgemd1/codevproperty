@@ -525,6 +525,12 @@ window.CODEV = (function () {
       async listAll() { return sb('/rest/v1/codev_orders?order=created_at.desc&select=*'); },
       async setStatus(id, status) { return sb('/rest/v1/codev_orders?id=eq.' + id, { method: 'PATCH', body: { status }, prefer: 'return=representation' }); },
     },
+    // Admin-curated photos for the landing reel — public read, admin write (codev_reel).
+    reel: {
+      async list() { try { return await sb('/rest/v1/codev_reel?order=sort.asc,created_at.asc&select=*', { anon: true }); } catch (e) { return []; } },
+      async add(photo) { const row = { img: photo.img, title: photo.title || null, location: photo.location || null, href: photo.href || null, sort: photo.sort || 0 }; return sb('/rest/v1/codev_reel', { method: 'POST', body: row, prefer: 'return=representation' }); },
+      async remove(id) { return sb('/rest/v1/codev_reel?id=eq.' + id, { method: 'DELETE' }); },
+    },
     // Platform settings (super-admin editable). FX rates convert investor amount bands from USD.
     settings: {
       async getFx() { try { const r = await sb('/rest/v1/platform_settings?key=eq.fx&select=value', { anon: true });
@@ -697,6 +703,11 @@ window.CODEV = (function () {
       async listMine() { const s = rd(L.sess, null); const list = rd('codev_orders', []); return s ? list.filter(x => (x.user_email || '') === s.email) : []; },
       async listAll() { return rd('codev_orders', []); },
       async setStatus(id, status) { const list = rd('codev_orders', []); const i = list.findIndex(x => x.id === id); if (i < 0) return; list[i].status = status; wr('codev_orders', list); return list[i]; },
+    },
+    reel: {
+      async list() { return rd('codev_reel', []); },
+      async add(photo) { const list = rd('codev_reel', []); const r = { id: uid(), created_at: nowISO(), ...photo }; list.push(r); wr('codev_reel', list); return r; },
+      async remove(id) { wr('codev_reel', rd('codev_reel', []).filter(x => x.id !== id)); return true; },
     },
     settings: {
       async getFx() { return Object.assign({}, CFG.FX_DEFAULT, rd('codev_fx', {})); },
