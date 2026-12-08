@@ -69,13 +69,21 @@
   // ---- auth modal ----
   function openAuth(mode, then) { CODEVAPP._afterAuth = then || null; $('#authTitle').textContent = mode === 'signup' ? 'Create your account' : 'Sign in'; $('#authBody').innerHTML = mode === 'signup' ? signupForm() : signinForm(); $('#authModal').classList.add('show'); }
   function closeAuth() { $('#authModal').classList.remove('show'); }
-  // Password input with a show/hide eye toggle.
-  function passField(label, name, extra) { return `<div class="field"><label>${label}</label>
+  // Guidance + rule for passwords people create (sign-up, activation, reset).
+  const PW_HINT = 'At least 8 characters, including a letter, a number and a special character (e.g. ! ? @ # $).';
+  function pwError(pw) { pw = pw || '';
+    if (pw.length < 8) return 'Password must be at least 8 characters long.';
+    if (!/[A-Za-z]/.test(pw)) return 'Password must include at least one letter.';
+    if (!/[0-9]/.test(pw)) return 'Password must include at least one number.';
+    if (!/[^A-Za-z0-9]/.test(pw)) return 'Password must include at least one special character (e.g. ! ? @ # $).';
+    return null; }
+  // Password input with a show/hide eye toggle and optional guidance line below.
+  function passField(label, name, extra, hint) { return `<div class="field"><label>${label}</label>
     <div style="position:relative">
       <input name="${name}" type="password" ${extra || ''} style="width:100%;padding-right:42px">
       <button type="button" tabindex="-1" aria-label="Show password" onclick="CODEVAPP.togglePass(this)"
         style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;line-height:1;padding:4px;opacity:.7">👁</button>
-    </div></div>`; }
+    </div>${hint ? `<p class="tiny muted" style="margin:6px 0 0">${hint}</p>` : ''}</div>`; }
   function togglePass(btn) { const i = btn.parentNode.querySelector('input'); if (!i) return; const show = i.type === 'password';
     i.type = show ? 'text' : 'password'; btn.textContent = show ? '🙈' : '👁'; btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); }
   function signinForm() { return `<form onsubmit="return CODEVAPP.doSignin(event)">
@@ -91,7 +99,7 @@
       <option value="investor">Investor — co-develop verified property</option>
       <option value="developer">Developer — list &amp; raise co-development capital</option>
       <option value="visitor">Property owner — list my property</option></select></div>
-    ${passField('Password', 'pass', 'minlength="6" required')}
+    ${passField('Create a password', 'pass', 'minlength="8" required autocomplete="new-password"', PW_HINT)}
     <button class="btn primary" style="width:100%" id="suBtn">Create account</button>
     <p class="small muted center" style="margin-top:12px">Have an account? <a href="#" onclick="CODEVAPP.openAuth('signin');return false">Sign in</a></p></form>`; }
 
@@ -111,7 +119,9 @@
       }
       await auth.signIn({ email, password: f.pass.value }); await afterAuth();
     } catch (err) { toast(err.message || 'Invalid email or password'); btn.disabled = false; btn.textContent = 'Sign in'; } return false; }
-  async function doSignup(e) { e.preventDefault(); const f = e.target; const email = f.email.value.trim(); const btn = $('#suBtn'); btn.disabled = true; btn.textContent = 'Creating…';
+  async function doSignup(e) { e.preventDefault(); const f = e.target; const email = f.email.value.trim();
+    const pwErr = pwError(f.pass.value); if (pwErr) { toast(pwErr); return false; }
+    const btn = $('#suBtn'); btn.disabled = true; btn.textContent = 'Creating…';
     try {
       if (CFG.configured) {
         const d = await auth.startSignup({ name: f.name.value.trim(), email, role: f.role.value, password: f.pass.value });
@@ -164,12 +174,14 @@
       $('#authBody').innerHTML = `<form onsubmit="return CODEVAPP.doReset(event,'${esc(email)}')">
         <p class="small muted" style="margin:0 0 10px">We emailed a 6-digit code to <b>${esc(email)}</b>. Enter it and choose a new password.</p>
         <div class="field"><label>6-digit code</label><input name="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autofocus></div>
-        ${passField('New password', 'pass', 'minlength="6" required')}
+        ${passField('New password', 'pass', 'minlength="8" required autocomplete="new-password"', PW_HINT)}
         <button class="btn primary" style="width:100%" id="rpBtn">Update password &amp; sign in</button>
         <p class="tiny muted center" style="margin-top:10px">Didn't get it? <a href="#" onclick="CODEVAPP.resendRecovery('${esc(email)}');return false">Resend</a> · also check spam.</p></form>`;
     } catch (err) { toast(mailErr(err) || 'Could not send code'); btn.disabled = false; btn.textContent = 'Send reset code'; }
     return false; }
-  async function doReset(e, email) { e.preventDefault(); const code = e.target.code.value.trim(); const password = e.target.pass.value; const btn = $('#rpBtn'); btn.disabled = true; btn.textContent = 'Updating…';
+  async function doReset(e, email) { e.preventDefault(); const code = e.target.code.value.trim(); const password = e.target.pass.value;
+    const pwErr = pwError(password); if (pwErr) { toast(pwErr); return false; }
+    const btn = $('#rpBtn'); btn.disabled = true; btn.textContent = 'Updating…';
     try { await auth.resetPassword({ email, code, password }); toast("Password updated — you're signed in"); await afterAuth(); }
     catch (err) { toast(err.message || 'Invalid or expired code'); btn.disabled = false; btn.textContent = 'Update password & sign in'; }
     return false; }
