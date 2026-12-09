@@ -130,8 +130,9 @@
     try {
       if (CFG.configured) {
         const d = await auth.startSignup({ name: f.name.value.trim(), email, role: f.role.value, password: f.pass.value });
+        CODEVAPP._pendingSignup = d;                                         // keep the auto-confirmed session for the no-email fallback
         btn.textContent = 'Emailing code…';
-        const sent = await startEmailCode(email);                            // verify via emailed code
+        const sent = await startEmailCode(email, true);                      // verify via emailed code (signup = fallback allowed)
         if (!sent) {
           // Mailer is down — don't strand the client. The account is already created & auto-confirmed.
           if (d && d.access_token) { await auth.completeSignup(d); toast('Account created — welcome to CoDev!'); await afterAuth(); }
@@ -144,17 +145,30 @@
 
   // ---- 2FA via emailed code (required for all public accounts) ----
   // Returns true if a code was sent and the entry form is shown; false if delivery failed.
-  async function startEmailCode(email) {
+  async function startEmailCode(email, canFallback) {
     try { await auth.sendEmailCode(email); }
     catch (err) { toast(mailErr(err)); return false; }
     $('#authTitle').textContent = 'Check your email';
+    const fallback = canFallback
+      ? `<p class="tiny muted center" style="margin-top:4px">Still no code after a minute? <a href="#" onclick="CODEVAPP.signupContinue();return false">Continue to your account →</a></p>`
+      : '';
     $('#authBody').innerHTML = `<p class="small muted">We emailed a 6-digit verification code to <b>${esc(email)}</b>. Enter it to finish signing in.</p>
       <form onsubmit="return CODEVAPP.confirmCode(event,'${esc(email)}')">
         <div class="field"><label>6-digit code</label><input name="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autofocus></div>
         <button class="btn primary" style="width:100%" id="ecBtn">Verify &amp; continue</button></form>
-      <p class="tiny muted center" style="margin-top:10px">Didn't get it? <a href="#" onclick="CODEVAPP.resendCode('${esc(email)}');return false">Resend code</a> · also check spam.</p>`;
+      <p class="tiny muted center" style="margin-top:10px">Didn't get it? <a href="#" onclick="CODEVAPP.resendCode('${esc(email)}');return false">Resend code</a> · also check spam.</p>${fallback}`;
     $('#authModal').classList.add('show');
     return true;
+  }
+  // No-email fallback for a brand-new signup: Supabase already auto-confirmed the account at signup,
+  // so if the verification email doesn't arrive we can still let the new client straight in.
+  async function signupContinue() {
+    const d = CODEVAPP._pendingSignup;
+    if (d && d.access_token) {
+      try { await auth.completeSignup(d); CODEVAPP._pendingSignup = null; toast('Welcome to CoDev!'); await afterAuth(); return; }
+      catch (err) { toast(err.message || 'Could not continue — please try Sign in.'); return; }
+    }
+    toast('Please sign in to continue.');
   }
   async function confirmCode(e, email) { e.preventDefault(); const code = e.target.code.value.trim(); const btn = $('#ecBtn'); btn.disabled = true; btn.textContent = 'Verifying…';
     try { await auth.verifyEmailCode({ email, code }); try { await auth.welcome(); } catch {} await afterAuth(); }
@@ -1038,7 +1052,7 @@
     if (tiles.length >= 3) {
       const html = tiles.map(reelTile).join(''); track.innerHTML = html + html; wrap.style.display = '';   // duplicate → seamless loop
       const reel = wrap.querySelector('.codev-reel');
-      if (reel) { reel.style.setProperty('--reel-dur', (tiles.length * 4.2) + 's');
+      if (reel) { reel.style.setProperty('--reel-dur', (tiles.length * 5.5) + 's');
         reel.addEventListener('touchstart', () => reel.classList.add('paused'), { passive: true });
         reel.addEventListener('touchend', () => { clearTimeout(reel._t); reel._t = setTimeout(() => reel.classList.remove('paused'), 2500); }, { passive: true }); }
     } else { wrap.style.display = 'none'; }
@@ -1056,7 +1070,7 @@
     let base = tiles.slice(); while (base.length < 6) base = base.concat(tiles);   // keep the strip full even with a few photos
     const html = base.map(reelTileCurated).join(''); track.innerHTML = html + html; wrap.style.display = '';   // duplicate → seamless loop
     const reel = wrap.querySelector('.codev-reel');
-    if (reel) { reel.style.setProperty('--reel-dur', (base.length * 4.2) + 's');
+    if (reel) { reel.style.setProperty('--reel-dur', (base.length * 5.5) + 's');
       reel.addEventListener('touchstart', () => reel.classList.add('paused'), { passive: true });
       reel.addEventListener('touchend', () => { clearTimeout(reel._t); reel._t = setTimeout(() => reel.classList.remove('paused'), 2500); }, { passive: true }); }
   }
@@ -1283,7 +1297,7 @@
   function coBack() { coRender(); }
   function coSuccess(msg) { $('#authTitle').textContent = 'Confirmed'; $('#authBody').innerHTML = `<div class="center" style="padding:8px 0"><div style="font-size:42px">✅</div><p style="margin:10px 0 16px">${esc(msg)}</p><button class="btn primary" onclick="CODEVAPP.closeAuth()">Done</button></div>`; }
 
-  window.CODEVAPP = { openAuth, closeAuth, doSignin, doSignup, logout, submitProperty, submitDoc, stageDoc, enterDealRoom, logDeal, onTypeChange, addItemDev, delItemDev, itemSetDev, itemSizeDev, itemCoordsDev, postQuery, txUpload, express, submitQualify, qCurrency, legalInfo, confirmCode, resendCode, togglePass, addPhotos, removePhoto, setVideoUrl, addVideo, removeVideo, forgotFromSignin, forgotStart, doForgot, doReset, resendRecovery, filterOpps, openLightbox, lbNext, lbPrev, lbClose, addBrochure, saveDevProfile, viewBrochure, addDevDoc, viewDevDoc, addExtra, delExtra, extraSet, addExtraFile, devTxUnit, devTxAddPay, devTxPaySet, devTxDelPay, savePricing, saveEditListing, addEditMs, editMsSet, delEditMs, eoiChooser, developerInterest, buyerInterest, submitEoi, cc, ccPlain, copyListingLink, devStart, devBilling, choosePlan, buyAd, openCheckout, coBilling, coApplyVoucher, coActivate, coBankTransfer, coConfirmTransfer, coPayCard, coBack, _afterAuth: null };
+  window.CODEVAPP = { openAuth, closeAuth, doSignin, doSignup, logout, submitProperty, submitDoc, stageDoc, enterDealRoom, logDeal, onTypeChange, addItemDev, delItemDev, itemSetDev, itemSizeDev, itemCoordsDev, postQuery, txUpload, express, submitQualify, qCurrency, legalInfo, confirmCode, resendCode, togglePass, addPhotos, removePhoto, setVideoUrl, addVideo, removeVideo, forgotFromSignin, forgotStart, doForgot, doReset, resendRecovery, signupContinue, filterOpps, openLightbox, lbNext, lbPrev, lbClose, addBrochure, saveDevProfile, viewBrochure, addDevDoc, viewDevDoc, addExtra, delExtra, extraSet, addExtraFile, devTxUnit, devTxAddPay, devTxPaySet, devTxDelPay, savePricing, saveEditListing, addEditMs, editMsSet, delEditMs, eoiChooser, developerInterest, buyerInterest, submitEoi, cc, ccPlain, copyListingLink, devStart, devBilling, choosePlan, buyAd, openCheckout, coBilling, coApplyVoucher, coActivate, coBankTransfer, coConfirmTransfer, coPayCard, coBack, _afterAuth: null };
   // Session timeout → clean logout + re-login prompt (fired by the data layer on an expired JWT).
   window.addEventListener('codev:session-expired', () => {
     renderAuthArea();
