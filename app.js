@@ -72,7 +72,7 @@
   }
 
   // ---- auth modal ----
-  function openAuth(mode, then) { CODEVAPP._afterAuth = then || null; $('#authTitle').textContent = mode === 'signup' ? 'Create your account' : 'Sign in'; $('#authBody').innerHTML = mode === 'signup' ? signupForm() : signinForm(); $('#authModal').classList.add('show'); }
+  function openAuth(mode, then, prefillEmail) { CODEVAPP._afterAuth = then || null; $('#authTitle').textContent = mode === 'signup' ? 'Create your account' : 'Sign in'; $('#authBody').innerHTML = mode === 'signup' ? signupForm(prefillEmail) : signinForm(); $('#authModal').classList.add('show'); }
   function closeAuth() { $('#authModal').classList.remove('show'); }
   // Guidance + rule for passwords people create (sign-up, activation, reset).
   const PW_HINT = 'At least 8 characters, including a letter, a number and a special character (e.g. ! ? @ # $).';
@@ -97,9 +97,9 @@
     <div style="text-align:right;margin:2px 0 10px"><a href="#" class="tiny muted" onclick="CODEVAPP.forgotFromSignin();return false">Forgot password?</a></div>
     <button class="btn primary" style="width:100%" id="siBtn">Sign in</button>
     <p class="small muted center" style="margin-top:12px">New here? <a href="#" onclick="CODEVAPP.eoiChooser();return false">Register your interest</a></p></form>`; }
-  function signupForm() { return `<form onsubmit="return CODEVAPP.doSignup(event)">
+  function signupForm(prefillEmail) { return `<form onsubmit="return CODEVAPP.doSignup(event)">
     <div class="field"><label>Full name / company</label><input name="name" required></div>
-    <div class="field"><label>Email</label><input name="email" type="email" required></div>
+    <div class="field"><label>Email</label><input name="email" type="email" required value="${prefillEmail ? esc(prefillEmail) : ''}"></div>
     <div class="field"><label>I am a…</label><select name="role">
       <option value="investor">Investor — co-develop verified property</option>
       <option value="developer">Developer — list &amp; raise co-development capital</option>
@@ -1074,9 +1074,9 @@
       reel.addEventListener('touchstart', () => reel.classList.add('paused'), { passive: true });
       reel.addEventListener('touchend', () => { clearTimeout(reel._t); reel._t = setTimeout(() => reel.classList.remove('paused'), 2500); }, { passive: true }); }
   }
-  function renderHome(activate) {
+  function renderHome(activate, prefillEmail) {
     app.innerHTML = V.home(); window.scrollTo(0, 0);
-    if (activate && !me()) openAuth('signup');
+    if (activate && !me()) openAuth('signup', null, prefillEmail);
     db.properties.listPublic().then(async (opps) => {
       let devs = '—', inv = '—';
       try { const roles = CFG.configured ? await db.profiles.listRoles() : []; const d = roles.filter(r => r === 'developer').length, i = roles.filter(r => r === 'investor').length; devs = d || '—'; inv = i || '—'; } catch {}
@@ -1097,7 +1097,7 @@
     // Admin-verification gate: a signed-in account holder cannot operate, list or view until approved.
     if (needsApproval()) { try { await auth.refreshProfile(); } catch {} if (needsApproval()) { app.innerHTML = pendingScreen(); return; } }
     // Landing page paints instantly (static hero) and fills data async — no full-page "Loading…".
-    if (path === '' || path === undefined || path === 'activate') { renderHome(path === 'activate'); return; }
+    if (path === '' || path === undefined || path === 'activate') { renderHome(path === 'activate', arg ? decodeURIComponent(arg) : ''); return; }
     app.innerHTML = loading();
     try {
       const u = me();

@@ -270,9 +270,21 @@
         <button class="btn sm" onclick="ADMIN.saveEoi('info_requested')">Request info</button>
         <button class="btn sm danger" onclick="ADMIN.saveEoi('declined')">Decline</button>
         ${a.email?`<button class="btn sm primary" onclick="ADMIN.saveEoi('invited')">Approve &amp; send invite</button>`:''}
+        ${a.email?`<button class="btn sm navy" onclick="ADMIN.copyInvite('${a.id}')">🔗 Copy invite link</button>`:''}
       </div>
-      <p class="tiny muted" style="margin-top:8px">“Approve &amp; send invite” marks the applicant <b>Invited</b> and emails them a secure link to create their account. Submitting an EOI never creates an account on its own.</p>`;
+      <p class="tiny muted" style="margin-top:8px">“Approve &amp; send invite” approves the applicant and emails them a secure sign-up link. <b>If the email doesn’t arrive</b>, use <b>Copy invite link</b> and send it to them yourself (WhatsApp / SMS / email) — it approves them and copies a ready link that pre-fills their email.</p>`;
     $('#modal').classList.add('show');
+  }
+  async function copyInvite(id){
+    const a=EOIS.find(x=>x.id===id); if(!a||!a.email){ toast('No email on this application'); return; }
+    try{ await db.eoi.preapprove(a.email, a.full_name, a.kind); }catch(e){}
+    try{ await db.eoi.update(id,{ status:'invited', admin_notes:($('#eNotes')&&$('#eNotes').value)||null }); }catch(e){}
+    const link='https://codevproperty.com/#/activate/'+encodeURIComponent(a.email);
+    const msg="You're approved to join CoDev Property. Create your account here:\n"+link+"\n\n(Please sign up using this email: "+a.email+")";
+    const done=()=>toast('Invite link copied — paste it to the client (WhatsApp / SMS / email)');
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(msg).then(done).catch(()=>{ window.prompt('Copy this invite message:', msg); }); }
+    else { window.prompt('Copy this invite message:', msg); }
+    closeModal(); await loadApplications();
   }
   async function saveEoi(forceStatus){ if(!EOIEDIT) return; const id=EOIEDIT;
     const a=EOIS.find(x=>x.id===id)||{};
@@ -903,7 +915,7 @@
 
   window.ADMIN={login,lock,tab,setStatus,setSold,copyRef,copyLink,orderFilter,orderStatus,addReelPhoto,delReelPhoto,onTypeChange,addItem,delItem,itemSet,itemSize,reviewDoc,uploadDoc,revokeAccess,reinstateAccess,dealLog,openQueries,postCounselQuery,resolveQuery,openReport,issueReport,openTx,createTx,setTxStatus,txAttach,completeTx,txSetUnit,txAddPay,txPaySet,txDelPay,admAccess,delProp,editProp,saveProp,newProp,createProp,itemCoords,reviewQ,saveQ,saveFx,addMs,delMs,msSet,addPay,delPay,paySet,addPhotos,delImg,makeCover,addAcc,saveAcc,editAcctEmail,saveAcctEmail,setRole,toggleStatus,setAcctStatus,delAcc,viewDev,openDevFile,openDevExtra,editDev,saveDev,devDoc,devDocView,devDocClear,devExtraAdd,devExtraDel,devExtraFile,devExtraView,closeModal,forgot,backToLogin,forgotSend,forgotReset,
     addAdmin,admTab,saveAdmin,editRights,saveRights,revokeAdmin,applyPreset,filterProps,
-    loadApplications,reviewEoi,eoiFilter,saveEoi};
+    loadApplications,reviewEoi,eoiFilter,saveEoi,copyInvite};
 
   // Session timeout in the admin console → message, then back to the sign-in gate.
   window.addEventListener('codev:session-expired', () => { try{ toast('Your session timed out — please sign in again.'); }catch(e){} setTimeout(()=>location.reload(), 1300); });
