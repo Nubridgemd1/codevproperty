@@ -50,6 +50,11 @@
   const $ = (s, r = document) => r.querySelector(s);
 
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2800); }
+  // Shareable per-listing link (deep-links to the development detail) + copy-to-clipboard.
+  function listingLink(id) { return location.origin + location.pathname + '#/opp/' + id; }
+  function copyListingLink(ev, id) { if (ev) { ev.preventDefault(); ev.stopPropagation(); } const url = listingLink(id);
+    const done = () => toast('Listing link copied — share it anywhere'); const fb = () => { const i = document.createElement('input'); i.value = url; document.body.appendChild(i); i.select(); try { document.execCommand('copy'); done(); } catch (e) { toast(url); } i.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(fb); else fb(); }
   function me() {
     const s = auth.session(); if (!s) return null;
     if (CFG.configured) { const p = s.profile || {}; return { name: p.name || (s.user && s.user.email) || 'You', email: p.email || (s.user && s.user.email), role: p.role || 'visitor', status: p.status || 'active' }; }
@@ -231,7 +236,10 @@
       <div class="opp-foot"><div class="spread" style="border-top:1px solid var(--line);padding-top:11px;margin-top:10px">
         <div><div class="tiny muted">Participation from</div><div class="serif" style="color:var(--bronze);font-size:17px">${fmtN(p.priceFrom)}</div></div>
         <span class="tiny" style="font-weight:700;color:var(--navy)">${esc(p.stage)}</span></div>
-      <a class="btn sm" style="width:100%;justify-content:center;margin-top:12px" href="#/opp/${p.id}">View development →</a></div></div></div>`; }
+      <div class="row" style="gap:8px;margin-top:12px;align-items:stretch">
+        <a class="btn sm" style="flex:1;justify-content:center" href="#/opp/${p.id}">View development →</a>
+        <button class="btn sm" title="Copy link to this listing" aria-label="Copy link to this listing" onclick="CODEVAPP.copyListingLink(event,'${p.id}')">🔗 Copy link</button>
+      </div></div></div></div>`; }
   function funded(p) { return (p.milestones || []).filter(m => m.status === 'certified').reduce((n, m) => n + (Number(m.pct) || 0), 0); }
   function fundingBar(p) { const f = funded(p); return `<div style="margin-top:8px"><div class="tiny muted spread"><span>Funding released</span><span>${f}%</span></div>
     <div style="height:6px;background:var(--line2);border-radius:6px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${f}%;background:var(--green)"></div></div></div>`; }
@@ -317,6 +325,7 @@
             ${p.ref ? `<div class="tiny" style="font-family:monospace;color:var(--ink2);margin:0 0 4px">Ref: <b style="color:var(--navy)">${esc(p.ref)}</b></div>` : ''}
             <div class="muted">${esc(p.developer)} · 📍 ${esc(p.location)}</div>
             ${p.address ? `<div class="tiny muted" style="margin-top:3px">🏠 ${esc(p.address)}</div>` : ''}
+            <div style="margin-top:10px"><button class="btn sm" title="Copy a shareable link to this listing" onclick="CODEVAPP.copyListingLink(event,'${p.id}')">🔗 Copy listing link</button></div>
             <p style="margin:16px 0">${esc(p.summary)}</p>
             ${p.description ? `<div style="margin:0 0 16px;white-space:pre-wrap;color:var(--ink2);line-height:1.65">${esc(p.description)}</div>` : ''}
             <div class="card pad grid g2" style="gap:12px">
@@ -1274,7 +1283,7 @@
   function coBack() { coRender(); }
   function coSuccess(msg) { $('#authTitle').textContent = 'Confirmed'; $('#authBody').innerHTML = `<div class="center" style="padding:8px 0"><div style="font-size:42px">✅</div><p style="margin:10px 0 16px">${esc(msg)}</p><button class="btn primary" onclick="CODEVAPP.closeAuth()">Done</button></div>`; }
 
-  window.CODEVAPP = { openAuth, closeAuth, doSignin, doSignup, logout, submitProperty, submitDoc, stageDoc, enterDealRoom, logDeal, onTypeChange, addItemDev, delItemDev, itemSetDev, itemSizeDev, itemCoordsDev, postQuery, txUpload, express, submitQualify, qCurrency, legalInfo, confirmCode, resendCode, togglePass, addPhotos, removePhoto, setVideoUrl, addVideo, removeVideo, forgotFromSignin, forgotStart, doForgot, doReset, resendRecovery, filterOpps, openLightbox, lbNext, lbPrev, lbClose, addBrochure, saveDevProfile, viewBrochure, addDevDoc, viewDevDoc, addExtra, delExtra, extraSet, addExtraFile, devTxUnit, devTxAddPay, devTxPaySet, devTxDelPay, savePricing, saveEditListing, addEditMs, editMsSet, delEditMs, eoiChooser, developerInterest, buyerInterest, submitEoi, cc, ccPlain, devStart, devBilling, choosePlan, buyAd, openCheckout, coBilling, coApplyVoucher, coActivate, coBankTransfer, coConfirmTransfer, coPayCard, coBack, _afterAuth: null };
+  window.CODEVAPP = { openAuth, closeAuth, doSignin, doSignup, logout, submitProperty, submitDoc, stageDoc, enterDealRoom, logDeal, onTypeChange, addItemDev, delItemDev, itemSetDev, itemSizeDev, itemCoordsDev, postQuery, txUpload, express, submitQualify, qCurrency, legalInfo, confirmCode, resendCode, togglePass, addPhotos, removePhoto, setVideoUrl, addVideo, removeVideo, forgotFromSignin, forgotStart, doForgot, doReset, resendRecovery, filterOpps, openLightbox, lbNext, lbPrev, lbClose, addBrochure, saveDevProfile, viewBrochure, addDevDoc, viewDevDoc, addExtra, delExtra, extraSet, addExtraFile, devTxUnit, devTxAddPay, devTxPaySet, devTxDelPay, savePricing, saveEditListing, addEditMs, editMsSet, delEditMs, eoiChooser, developerInterest, buyerInterest, submitEoi, cc, ccPlain, copyListingLink, devStart, devBilling, choosePlan, buyAd, openCheckout, coBilling, coApplyVoucher, coActivate, coBankTransfer, coConfirmTransfer, coPayCard, coBack, _afterAuth: null };
   // Session timeout → clean logout + re-login prompt (fired by the data layer on an expired JWT).
   window.addEventListener('codev:session-expired', () => {
     renderAuthArea();
