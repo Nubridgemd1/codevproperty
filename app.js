@@ -1030,7 +1030,7 @@
   // ---- Landing page: instant shell + async fill + glossy photo reel ----
   function homeSkeleton() { return Array.from({ length: 3 }).map(() => `<div class="card opp-card"><div class="ph skel"></div><div class="opp-body"><div class="skel sl" style="width:42%"></div><div class="skel sl" style="width:85%;height:15px;margin-top:8px"></div><div class="skel sl" style="width:100%;margin-top:10px"></div><div class="skel sl" style="width:88%"></div></div></div>`).join(''); }
   function reelTile(t) { if (!t.img) return '';
-    return `<a class="rtile" href="#/opp/${t.id}">${t.sold ? '<span class="vpill sold">SOLD</span>' : '<span class="vpill">✓ Verified</span>'}<img src="${t.img}" alt="${esc(t.title || 'Development')}" loading="lazy"><div class="rcap"><div class="loc">📍 ${esc(t.location || '')}</div><div class="ttl">${esc(t.title || '')}</div></div></a>`; }
+    return `<a class="rtile" href="#/opp/${t.id}">${t.sold ? '<span class="vpill sold">SOLD</span>' : '<span class="vpill">✓ Verified</span>'}<img src="${t.img}" alt="${esc(t.title || 'Development')}" decoding="async"><div class="rcap"><div class="loc">📍 ${esc(t.location || '')}</div><div class="ttl">${esc(t.title || '')}</div></div></a>`; }
   function fillHome(opps, counts) { opps = opps || [];
     const fg = document.getElementById('homeFeatured'); if (fg) fg.innerHTML = opps.slice(0, 3).map(oppCard).join('') || empty('No verified opportunities yet.');
     const so = document.getElementById('stOpps'); if (so) so.textContent = (counts && counts.opps != null) ? counts.opps : opps.length;
@@ -1048,7 +1048,7 @@
       if (r.img0) cols[0].push(Object.assign({ img: r.img0 }, m));
       if (r.img1) cols[1].push(Object.assign({ img: r.img1 }, m));
       if (r.img2) cols[2].push(Object.assign({ img: r.img2 }, m)); });
-    const tiles = cols[1].concat(cols[2], cols[0]).slice(0, 15);   // lead with interior shots, then more, then covers
+    const tiles = cols[1].concat(cols[2], cols[0]).slice(0, 8);   // lead with interior shots, then more, then covers
     if (tiles.length >= 3) {
       const html = tiles.map(reelTile).join(''); track.innerHTML = html + html; wrap.style.display = '';   // duplicate → seamless loop
       const reel = wrap.querySelector('.codev-reel');
@@ -1060,12 +1060,12 @@
   function reelTileCurated(p) { if (!p.img) return '';
     const href = p.href ? esc(p.href) : '#/opportunities';
     const cap = (p.title || p.location) ? `<div class="rcap">${p.location ? `<div class="loc">📍 ${esc(p.location)}</div>` : ''}${p.title ? `<div class="ttl">${esc(p.title)}</div>` : ''}</div>` : '';
-    return `<a class="rtile" href="${href}"><img src="${p.img}" alt="${esc(p.title || 'CoDev development')}" loading="lazy">${cap}</a>`; }
+    return `<a class="rtile" href="${href}"><img src="${p.img}" alt="${esc(p.title || 'CoDev development')}" decoding="async">${cap}</a>`; }
   // Admin-curated reel photos (take priority over the automatic listing reel when present).
   function fillReelCurated(photos) {
     const wrap = document.getElementById('codevReelWrap'), track = document.getElementById('codevReel');
     if (!wrap || !track) return;
-    const tiles = (photos || []).filter(p => p && p.img).slice(0, 20);
+    const tiles = (photos || []).filter(p => p && p.img).slice(0, 8);
     if (!tiles.length) { wrap.style.display = 'none'; return; }
     let base = tiles.slice(); while (base.length < 6) base = base.concat(tiles);   // keep the strip full even with a few photos
     const html = base.map(reelTileCurated).join(''); track.innerHTML = html + html; wrap.style.display = '';   // duplicate → seamless loop

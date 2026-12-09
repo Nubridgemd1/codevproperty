@@ -128,12 +128,9 @@
 .codev-reel .edge.l{left:0;background:linear-gradient(90deg,var(--soft),rgba(0,0,0,0))}
 .codev-reel .edge.r{right:0;background:linear-gradient(270deg,var(--soft),rgba(0,0,0,0))}
 @keyframes reelScroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
-@media(max-width:640px){.codev-reel .rtile{flex-basis:258px;height:178px}.codev-reel .reel-track{gap:12px}.codev-reel .rcap .ttl{font-size:15px}
-  /* Mobile: no auto-marquee (it janks/stalls on phone GPUs) — smooth manual swipe instead */
-  .codev-reel{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
-  .codev-reel .reel-track{animation:none!important;width:max-content}
-  .codev-reel .rtile{scroll-snap-align:start}
-  .codev-reel .edge{display:none}}
+.codev-reel .reel-track{backface-visibility:hidden;-webkit-backface-visibility:hidden;contain:layout paint}
+.codev-reel .rtile img{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+@media(max-width:640px){.codev-reel .rtile{flex-basis:230px;height:160px}.codev-reel .reel-track{gap:12px}.codev-reel .edge{width:26px}.codev-reel .rcap .ttl{font-size:14.5px}}
 @media(prefers-reduced-motion:reduce){.codev-reel .reel-track{animation:none}}
 /* skeleton shimmer while the landing data loads */
 .skel{background:linear-gradient(100deg,#eef1f4 30%,#f6f8fa 50%,#eef1f4 70%);background-size:200% 100%;animation:skelsh 1.2s linear infinite;border-radius:8px}
@@ -144,6 +141,6 @@
 </style>
 
 <script src="data.js?v=41"></script>
-<script src="app.js?v=46"></script>
+<script src="app.js?v=47"></script>
 </body>
 </html>
