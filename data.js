@@ -506,6 +506,9 @@ window.CODEV = (function () {
         return sb('/rest/v1/eoi_applications', { method: 'POST', anon: true, body: row, prefer: 'return=minimal' });
       },
       async listAll() { return sb('/rest/v1/eoi_applications?order=created_at.desc&select=*'); },
+      // Pre-approve an applicant's email in the invitation-only signup gate so they can actually
+      // create their account from the invite link. Best-effort (no-op if SIGNUP-GATE.sql absent).
+      async preapprove(email, name, kind) { return sb('/rest/v1/rpc/admin_preapprove_signup', { method: 'POST', body: { e: email, nm: name || null, k: (kind === 'developer' ? 'developer' : 'buyer') } }); },
       async update(id, patch) { const s = getSession(); const body = Object.assign({}, patch);
         if (patch.status) { body.reviewed_by = (s && s.user && s.user.id) || null; body.reviewed_at = nowISO(); }
         return sb('/rest/v1/eoi_applications?id=eq.' + id, { method: 'PATCH', body, prefer: 'return=representation' }); },
@@ -694,6 +697,7 @@ window.CODEV = (function () {
           kind: a.kind, full_name: a.fullName || '', email: a.email || '', phone: a.phone || '', company: a.company || '', country: a.country || '', details: a.details || {}, consent: !!a.consent };
         list.unshift(r); wr('codev_eoi', list); return r; },
       async listAll() { return rd('codev_eoi', []); },
+      async preapprove() { return true; },
       async update(id, patch) { const list = rd('codev_eoi', []); const i = list.findIndex(x => x.id === id); if (i < 0) return; list[i] = { ...list[i], ...patch, reviewed_at: nowISO() }; wr('codev_eoi', list); return list[i]; },
     },
     orders: {

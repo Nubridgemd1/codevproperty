@@ -62,7 +62,7 @@
 <div class="toast" id="toast"></div>
 <div class="modal-bg" id="modal"><div class="modal wide"><div class="spread" style="margin-bottom:14px"><h3 id="mTitle" style="margin:0">Edit</h3><button class="btn ghost sm" onclick="ADMIN.closeModal()">✕</button></div><div id="mBody"></div></div></div>
 
-<script src="data.js?v=41"></script>
+<script src="data.js?v=42"></script>
 <script>
 (function(){
   const { CFG, auth, db, fmtN, esc } = window.CODEV;
@@ -275,8 +275,13 @@
     $('#modal').classList.add('show');
   }
   async function saveEoi(forceStatus){ if(!EOIEDIT) return; const id=EOIEDIT;
+    const a=EOIS.find(x=>x.id===id)||{};
     const patch={ status: forceStatus || ($('#eStatus')&&$('#eStatus').value) || 'under_review', admin_notes: ($('#eNotes')&&$('#eNotes').value)||null };
-    try{ await db.eoi.update(id,patch); closeModal(); toast(forceStatus==='invited'?'Approved — invitation email sent':'Application updated'); await loadApplications(); }
+    try{
+      // Inviting an applicant must also pre-approve their email in the signup gate, or they
+      // can't create their account from the invite link (gate rejects + no code is ever sent).
+      if(patch.status==='invited' && a.email){ try{ await db.eoi.preapprove(a.email, a.full_name, a.kind); }catch(e){} }
+      await db.eoi.update(id,patch); closeModal(); toast(patch.status==='invited'?'Approved — applicant can now sign up (invite sent)':'Application updated'); await loadApplications(); }
     catch(err){ toast(err.message||'Save failed'); } }
 
   // ---------- PROPERTIES ----------
