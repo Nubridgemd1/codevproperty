@@ -62,10 +62,10 @@
 <div class="toast" id="toast"></div>
 <div class="modal-bg" id="modal"><div class="modal wide"><div class="spread" style="margin-bottom:14px"><h3 id="mTitle" style="margin:0">Edit</h3><button class="btn ghost sm" onclick="ADMIN.closeModal()">✕</button></div><div id="mBody"></div></div></div>
 
-<script src="data.js?v=49"></script>
+<script src="data.js?v=50"></script>
 <script>
 (function(){
-  const { CFG, auth, db, fmtN, esc } = window.CODEV;
+  const { CFG, auth, db, fmtN, grp, parseN, esc } = window.CODEV;
   const $ = (s)=>document.querySelector(s);
   let curTab='properties'; let PROPS=[], ACCS=[], DOCS=[], DRA=[]; let FX=null;
   const toast=(m)=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2800);};
@@ -380,7 +380,7 @@
       $('#mBody').innerHTML=`<div class="card pad" style="background:var(--soft);margin-bottom:12px"><div class="tiny muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">New transaction</div>
         <div class="row" style="gap:8px;flex-wrap:wrap"><select id="txBuyer" style="flex:2;min-width:180px"><option value="">Verified buyer…</option>${quals.map(q=>`<option value="${esc(q.user_id)}|${esc(q.user_email||'')}|${esc(String(q.user_name||'').replace(/\|/g,' '))}">${esc(q.user_name||q.user_email)}</option>`).join('')}</select>
           <select id="txType" style="flex:1;min-width:140px">${Object.entries(TXT).map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>
-          <input id="txAmount" type="number" placeholder="Amount (₦)" style="flex:1;min-width:120px"><button class="btn primary sm" onclick="ADMIN.createTx('${pid}')">Create</button></div>
+          <input id="txAmount" type="text" inputmode="numeric" data-money placeholder="Amount (₦)" style="flex:1;min-width:120px"><button class="btn primary sm" onclick="ADMIN.createTx('${pid}')">Create</button></div>
         ${quals.length?'':'<div class="tiny muted" style="margin-top:6px">No CoDev-verified buyers for this listing yet — verify a buyer in the Investors pipeline first.</div>'}</div>
         <div class="grid" style="gap:10px">${txs.length?txs.map(t=>adminTxCard(t,p)).join(''):'<div class="tiny muted">No transactions yet.</div>'}</div>`;
     }catch(e){ $('#mBody').innerHTML='<div class="muted">Could not load transactions. Run TRANSACTIONS.sql if you have not.</div>'; } }
@@ -397,13 +397,13 @@
           <td style="text-align:right;white-space:nowrap">${(pay.amount!=null&&pay.amount!=='')?fmtN(pay.amount):'—'}</td>
           <td style="width:110px"><select onchange="ADMIN.txPaySet('${t.id}','${t.propertyId}',${idx},'status',this.value)">${['due','paid','overdue','waived'].map(s=>`<option ${s===(pay.status||'due')?'selected':''}>${s}</option>`).join('')}</select></td>
           <td><button class="btn ghost sm" onclick="ADMIN.txDelPay('${t.id}','${t.propertyId}',${idx})">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="tiny muted">No payment calls yet.</div>'}
-        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input id="txpl_${t.id}" placeholder="Label (e.g. Deposit, Milestone 1)" style="flex:2;min-width:150px"><input id="txpa_${t.id}" type="number" placeholder="Amount (₦)" style="flex:1;min-width:110px"><input id="txpd_${t.id}" type="date" style="flex:1;min-width:130px"><button class="btn primary sm" onclick="ADMIN.txAddPay('${t.id}','${t.propertyId}')">+ Add call</button></div>
+        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input id="txpl_${t.id}" placeholder="Label (e.g. Deposit, Milestone 1)" style="flex:2;min-width:150px"><input id="txpa_${t.id}" type="text" inputmode="numeric" data-money placeholder="Amount (₦)" style="flex:1;min-width:110px"><input id="txpd_${t.id}" type="date" style="flex:1;min-width:130px"><button class="btn primary sm" onclick="ADMIN.txAddPay('${t.id}','${t.propertyId}')">+ Add call</button></div>
         ${(function(){ const pays=t.payments||[]; const tot=pays.reduce((n,x)=>n+(Number(x.amount)||0),0); const paid=pays.filter(x=>x.status==='paid').reduce((n,x)=>n+(Number(x.amount)||0),0); return tot>0?`<div class="tiny muted" style="margin-top:6px;text-align:right">Paid ${fmtN(paid)} of ${fmtN(tot)}</div>`:''; })()}
       </div>
       ${t.completedAt?`<div class="small" style="margin-top:8px;color:var(--green)"><b>Completed &amp; archived</b> ${esc(new Date(t.completedAt).toLocaleDateString())}${t.completionRef?' · Ref '+esc(t.completionRef):''}${t.completionNote?'<div class="tiny muted">'+esc(t.completionNote)+'</div>':''}</div>`:`
       <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><input id="txcr_${t.id}" placeholder="Completion ref" style="flex:1;min-width:120px"><input id="txcn_${t.id}" placeholder="Completion note" style="flex:2;min-width:150px"><button class="btn sm navy" onclick="ADMIN.completeTx('${t.id}','${t.propertyId}')">Mark completed &amp; archive</button></div>`}
     </div>`; }
-  async function createTx(pid){ const b=$('#txBuyer').value; if(!b){toast('Pick a verified buyer');return;} const parts=b.split('|'); const txType=$('#txType').value; const amount=$('#txAmount').value;
+  async function createTx(pid){ const b=$('#txBuyer').value; if(!b){toast('Pick a verified buyer');return;} const parts=b.split('|'); const txType=$('#txType').value; const amount=parseN($('#txAmount').value);
     try{ await db.transactions.create({propertyId:pid,userId:parts[0],userEmail:parts[1]||'',userName:parts[2]||'',txType,amount}); toast('Transaction created'); openTx(pid); }catch(e){toast(e.message||'Failed');} }
   async function setTxStatus(id,pid){ const st=document.getElementById('txs_'+id).value; try{ await db.transactions.update(id,{status:st}); toast('Updated'); openTx(pid); }catch(e){toast(e.message||'Failed');} }
   async function txAttach(id,pid,input){ const f=input.files&&input.files[0]; input.value=''; if(!f)return; if(f.size>6*1024*1024){toast('File too large — max 6MB');return;}
@@ -411,12 +411,12 @@
   async function completeTx(id,pid){ const ref=$('#txcr_'+id).value.trim(); const note=$('#txcn_'+id).value.trim(); try{ await db.transactions.update(id,{status:'completed',completionRef:ref,completionNote:note,completedAt:window.CODEV.now()}); toast('Transaction completed & archived'); openTx(pid); }catch(e){toast(e.message||'Failed');} }
   // ---- Per-deal unit/asset + payment calls (buyer + unit linked; never on the listing) ----
   async function txSetUnit(id,pid){ const ref=(document.getElementById('txunit_'+id)||{}).value||''; try{ await db.transactions.update(id,{unitRef:ref}); toast(ref?('Linked to '+ref):'Set to whole development'); openTx(pid); }catch(e){toast(e.message||'Failed');} }
-  async function txAddPay(id,pid){ const label=($('#txpl_'+id).value||'').trim(); const amount=$('#txpa_'+id).value; const due=$('#txpd_'+id).value; if(!label){toast('Enter a label');return;}
+  async function txAddPay(id,pid){ const label=($('#txpl_'+id).value||'').trim(); const amount=parseN($('#txpa_'+id).value); const due=$('#txpd_'+id).value; if(!label){toast('Enter a label');return;}
     const t=(await db.transactions.listForProperty(pid)).find(x=>x.id===id)||{payments:[]};
-    const payments=(t.payments||[]).concat([{label,amount:(amount===''||amount==null)?null:Number(amount),dueDate:due||'',status:'due'}]);
+    const payments=(t.payments||[]).concat([{label,amount:(amount===''?null:amount),dueDate:due||'',status:'due'}]);
     try{ await db.transactions.update(id,{payments}); toast('Payment call added'); openTx(pid); }catch(e){toast(e.message||'Failed');} }
   async function txPaySet(id,pid,idx,k,v){ const t=(await db.transactions.listForProperty(pid)).find(x=>x.id===id); if(!t)return; const payments=(t.payments||[]).slice(); if(!payments[idx])return;
-    payments[idx]=Object.assign({},payments[idx],{[k]:(k==='amount'?((v===''||v==null)?null:Number(v)):v)});
+    payments[idx]=Object.assign({},payments[idx],{[k]:(k==='amount'?(parseN(v)===''?null:parseN(v)):v)});
     try{ await db.transactions.update(id,{payments}); openTx(pid); }catch(e){toast(e.message||'Failed');} }
   async function txDelPay(id,pid,idx){ const t=(await db.transactions.listForProperty(pid)).find(x=>x.id===id); if(!t)return; const payments=(t.payments||[]).slice(); payments.splice(idx,1);
     try{ await db.transactions.update(id,{payments}); toast('Payment call removed'); openTx(pid); }catch(e){toast(e.message||'Failed');} }
@@ -496,7 +496,7 @@
       <div class="field"><label>Photos <span class="tiny muted">— add or take a picture (up to 8). The <b>Cover</b> photo is what shows on the listing card; tap ★ on any photo to make it the cover.</span></label>
         <label class="photo-drop"><input type="file" accept="image/*,.heic,.heif" multiple onchange="ADMIN.addPhotos(this)"><span class="pd-inner">📷 Add photos or take a picture</span></label>
         <div id="imgRows" class="photo-grid"></div></div>
-      <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Participation from (₦)</label><input name="priceFrom" type="number" value="${p.priceFrom||0}"></div>
+      <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Participation from (₦)</label><input name="priceFrom" type="text" inputmode="numeric" data-money value="${grp(p.priceFrom||0)}"></div>
         <div class="field" style="flex:1"><label>Construction stage</label><select name="stage">${CFG.STAGES.map(x=>`<option ${x===p.stage?'selected':''}>${x}</option>`).join('')}</select></div>
         <div class="field" style="flex:1"><label>Status</label><select name="status">${['pending','verified','rejected'].map(x=>`<option ${x===p.status?'selected':''}>${x}</option>`).join('')}</select></div></div>
       <div class="field"><label>Legal review status <span class="tiny muted">— shows a “CoDev Legal Verified” badge publicly only when Cleared / Conditionally cleared</span></label>
@@ -535,22 +535,22 @@
     <td><button type="button" class="btn ghost sm" onclick="ADMIN.delMs(${i})">✕</button></td></tr>`).join('')||`<tr><td colspan="5" class="tiny muted">No milestones — add one.</td></tr>`; }
   function renderPay(){ const _pr=$('#payRows'); if(!_pr) return; _pr.innerHTML=EDIT.payments.map((p,i)=>`<tr class="subrow">
     <td><input value="${esc(p.label||'')}" onchange="ADMIN.paySet(${i},'label',this.value)"></td>
-    <td style="width:120px"><input type="number" value="${p.amount||0}" onchange="ADMIN.paySet(${i},'amount',Number(this.value))"></td>
+    <td style="width:120px"><input type="text" inputmode="numeric" data-money value="${grp(p.amount||0)}" onchange="ADMIN.paySet(${i},'amount',this.value)"></td>
     <td style="width:150px"><input type="date" value="${esc(p.dueDate||'')}" onchange="ADMIN.paySet(${i},'dueDate',this.value)"></td>
     <td style="width:110px"><select onchange="ADMIN.paySet(${i},'status',this.value)">${CFG.PAYMENT_STATUS.map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select></td>
     <td><button type="button" class="btn ghost sm" onclick="ADMIN.delPay(${i})">✕</button></td></tr>`).join('')||`<tr><td colspan="5" class="tiny muted">No payments — add capital calls / releases.</td></tr>`; }
   function msSet(i,k,v){ EDIT.milestones[i][k]=v; } function delMs(i){ EDIT.milestones.splice(i,1); renderMs(); } function addMs(){ EDIT.milestones.push({name:'',pct:0,status:'pending',targetDate:'',releasedDate:''}); renderMs(); }
-  function paySet(i,k,v){ EDIT.payments[i][k]=v; } function delPay(i){ EDIT.payments.splice(i,1); renderPay(); } function addPay(){ EDIT.payments.push({label:'',amount:0,dueDate:'',status:'due'}); renderPay(); }
+  function paySet(i,k,v){ EDIT.payments[i][k]=(k==='amount'?(parseN(v)===''?0:parseN(v)):v); } function delPay(i){ EDIT.payments.splice(i,1); renderPay(); } function addPay(){ EDIT.payments.push({label:'',amount:0,dueDate:'',status:'due'}); renderPay(); }
   function itemRowHtml(it,i){ const res=CFG.RESIDENTIAL_TYPES.indexOf(it.type)>=0, land=CFG.LAND_TYPES.indexOf(it.type)>=0;
     const typeSel=`<div class="field" style="flex:2;min-width:150px;margin:0"><label class="tiny muted">Property type</label><select onchange="ADMIN.itemSet(${i},'type',this.value)"><option value="">—</option>${CFG.PROPERTY_TYPES.map(x=>`<option ${x===it.type?'selected':''}>${x}</option>`).join('')}</select></div>`;
     const bedSel=res?`<div class="field" style="flex:1;min-width:120px;margin:0"><label class="tiny muted">Bedrooms</label><select onchange="ADMIN.itemSet(${i},'bedrooms',this.value)"><option value="">—</option>${CFG.BEDROOMS.map(x=>`<option ${x===it.bedrooms?'selected':''}>${x}</option>`).join('')}</select></div>`:'';
     const landF=land?`<div class="field" style="flex:1;min-width:100px;margin:0"><label class="tiny muted">Size (sqm)</label><input type="number" min="0" value="${esc(it.landSqm||'')}" oninput="ADMIN.itemSize(${i},'landSqm',this.value)"></div><div class="field" style="flex:1;min-width:100px;margin:0"><label class="tiny muted">Size (sqft)</label><input type="number" min="0" value="${esc(it.landSqft||'')}" oninput="ADMIN.itemSize(${i},'landSqft',this.value)"></div><div class="field" style="flex:2;min-width:190px;margin:0"><label class="tiny muted">Coordinates (lat, lng)</label><input type="text" inputmode="decimal" placeholder="e.g. 6.4281, 3.4219" value="${esc(it.coords||'')}" onchange="ADMIN.itemCoords(${i},this)"><div class="tiny muted" id="coordHint_${i}" style="margin-top:3px">Decimal degrees (WGS-84). Google-Maps links accepted.</div></div>`:'';
     const unitsF=`<div class="field" style="flex:1;min-width:90px;margin:0"><label class="tiny muted">Units</label><input type="number" min="0" step="1" value="${(it.units===0||it.units)?it.units:''}" onchange="ADMIN.itemSet(${i},'units',this.value)"></div>`;
-    const priceF=`<div class="field" style="flex:1;min-width:120px;margin:0"><label class="tiny muted">Price (₦)</label><input type="number" min="0" value="${(it.price===0||it.price)?it.price:''}" onchange="ADMIN.itemSet(${i},'price',this.value)"></div>`;
+    const priceF=`<div class="field" style="flex:1;min-width:120px;margin:0"><label class="tiny muted">Price (₦)</label><input type="text" inputmode="numeric" data-money value="${(it.price===0||it.price)?grp(it.price):''}" onchange="ADMIN.itemSet(${i},'price',this.value)"></div>`;
     const soldF=`<div class="field" style="flex:0 0 auto;margin:0"><label class="tiny muted" style="color:${it.sold?'#b3402f':''}">Sold</label><input type="checkbox" ${it.sold?'checked':''} onchange="ADMIN.itemSet(${i},'sold',this.checked)" style="width:20px;height:20px;margin-top:6px;accent-color:#b3402f"></div>`;
     return `<div class="card pad" style="background:var(--soft)"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">${typeSel}${bedSel}${landF}${unitsF}${priceF}${soldF}<button type="button" class="btn ghost sm danger" onclick="ADMIN.delItem(${i})">✕</button></div></div>`; }
   function renderItems(){ const box=$('#itemRows'); if(!box) return; box.innerHTML=(EDIT.items||[]).map((it,i)=>itemRowHtml(it,i)).join('')||'<div class="tiny muted">No properties added yet — click “+ Add property”.</div>'; }
-  function itemSet(i,k,v){ EDIT.items[i][k]=v; if(k==='type'){ EDIT.items[i].bedrooms=''; EDIT.items[i].landSqm=''; EDIT.items[i].landSqft=''; EDIT.items[i].coords=''; renderItems(); } }
+  function itemSet(i,k,v){ EDIT.items[i][k]=(k==='price'?parseN(v):v); if(k==='type'){ EDIT.items[i].bedrooms=''; EDIT.items[i].landSqm=''; EDIT.items[i].landSqft=''; EDIT.items[i].coords=''; renderItems(); } }
   function itemCoords(i,el){ const raw=el.value.trim(); const hint=$('#coordHint_'+i); const c=window.CODEV.parseCoords(raw); if(!raw){ EDIT.items[i].coords=''; el.style.borderColor=''; if(hint){hint.textContent='Decimal degrees (WGS-84). Google-Maps links accepted.';hint.style.color='';} return; } if(c){ const norm=c.lat+', '+c.lng; EDIT.items[i].coords=norm; el.value=norm; el.style.borderColor='var(--green)'; if(hint){hint.textContent='✓ '+norm;hint.style.color='var(--green)';} } else { EDIT.items[i].coords=raw; el.style.borderColor='var(--red)'; if(hint){hint.textContent='✗ Not a valid coordinate — use e.g. 6.4281, 3.4219';hint.style.color='var(--red)';} } }
   function itemSize(i,k,v){ EDIT.items[i][k]=v; const A=10.7639; if(k==='landSqm'){ EDIT.items[i].landSqft=v?String(Math.round(Number(v)*A)):''; } else if(k==='landSqft'){ EDIT.items[i].landSqm=v?String(Math.round(Number(v)/A)):''; } const other=k==='landSqm'?'landSqft':'landSqm'; const el=document.querySelector(`#itemRows .card:nth-child(${i+1}) input[oninput*="'${other}'"]`); if(el) el.value=EDIT.items[i][other]; }
   function delItem(i){ EDIT.items.splice(i,1); renderItems(); }
@@ -568,7 +568,7 @@
     const assignTo = (picked && picked.email !== (p.submittedBy||'')) ? picked : null;
     try{ await db.properties.update(id,{ title:f.title.value.trim(), developer:f.developer.value.trim(), location:f.location.value.trim(), summary:f.summary.value.trim(),
       address:f.address.value.trim(), items:(EDIT.items||[]).filter(it=>it.type), propertyType:'', bedrooms:'', price:'', units:f.units.value, deliveryDate:f.deliveryDate.value,
-      priceFrom:Number(f.priceFrom.value), stage:f.stage.value, status:f.status.value, legalStatus:f.legalStatus.value, milestones:EDIT.milestones, images:EDIT.images,
+      priceFrom:(parseN(f.priceFrom.value)||0), stage:f.stage.value, status:f.status.value, legalStatus:f.legalStatus.value, milestones:EDIT.milestones, images:EDIT.images,
       verifiedAt:willVerify?window.CODEV.now():null, ...(ref?{ref}:{}), ...(assignTo?{assignTo}:{}) });
       closeModal(); toast(assignTo?('Listing updated & assigned to '+(assignTo.name||assignTo.email)):'Listing, milestones & payments updated'); await load();
     }catch(err){ toast(err.message||'Save failed'); } return false; }
@@ -592,7 +592,7 @@
       <div class="field"><label>Photos <span class="tiny muted">— add or take a picture (up to 8)</span></label>
         <label class="photo-drop"><input type="file" accept="image/*,.heic,.heif" multiple onchange="ADMIN.addPhotos(this)"><span class="pd-inner">📷 Add photos or take a picture</span></label>
         <div id="imgRows" class="photo-grid"></div></div>
-      <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Participation from (₦)</label><input name="priceFrom" type="number" value="0"></div>
+      <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Participation from (₦)</label><input name="priceFrom" type="text" inputmode="numeric" data-money placeholder="e.g. 25,000,000"></div>
         <div class="field" style="flex:1"><label>Construction stage</label><select name="stage">${CFG.STAGES.map(x=>`<option>${x}</option>`).join('')}</select></div>
         <div class="field" style="flex:1"><label>Status</label><select name="status">${['pending','verified','rejected'].map(x=>`<option>${x}</option>`).join('')}</select></div></div>
       <div class="spread" style="margin:6px 0 4px"><label style="margin:0">Construction schedule &amp; timeline <span class="tiny muted">(optional — defaults applied if left empty)</span></label><button type="button" class="btn sm" onclick="ADMIN.addMs()">+ Phase</button></div>
@@ -606,7 +606,7 @@
     let developer=f.developer.value.trim(); if(!developer && assignTo) developer=assignTo.name||assignTo.email;
     const payload={ title:f.title.value.trim(), developer, location:f.location.value.trim(), address:f.address.value.trim(),
       items:(EDIT.items||[]).filter(it=>it.type), units:f.units.value, deliveryDate:f.deliveryDate.value,
-      summary:f.summary.value.trim(), priceFrom:Number(f.priceFrom.value), stage:f.stage.value, images:EDIT.images };
+      summary:f.summary.value.trim(), priceFrom:(parseN(f.priceFrom.value)||0), stage:f.stage.value, images:EDIT.images };
     if((EDIT.milestones||[]).length) payload.milestones=EDIT.milestones;
     if(assignTo) payload.assignTo=assignTo;
     try{ const res=await db.properties.add(payload);

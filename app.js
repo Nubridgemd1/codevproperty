@@ -1,6 +1,6 @@
 /* CoDev — public site, auth (Supabase or local), role portals, property submission */
 (function () {
-  const { CFG, auth, db, fmtN, esc, unitIds } = window.CODEV;
+  const { CFG, auth, db, fmtN, grp, parseN, esc, unitIds } = window.CODEV;
   const fmtDate = (d) => { if (!d) return ''; const t = Date.parse(d); if (isNaN(t)) return d; return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 
   // Live character counters for the listing forms (frontend limit + over-limit flag)
@@ -388,7 +388,7 @@
             <div id="videoPreview"></div></div>
           <div class="field"><label>Assurance documents <span class="tiny muted">— attach the key documents for CoDev legal review (you can also add or replace them later)</span></label>
             <div id="listingDocsBox" class="grid" style="gap:8px">${listingDocsHtml()}</div></div>
-          <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Participation from (₦)</label><input name="priceFrom" type="number" min="0" required></div>
+          <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Participation from (₦)</label><input name="priceFrom" type="text" inputmode="numeric" data-money placeholder="e.g. 25,000,000" required></div>
             <div class="field" style="flex:1"><label>Construction stage</label><select name="stage">${CFG.STAGES.map(x => `<option>${x}</option>`).join('')}</select></div></div>
           <button class="btn primary" style="width:100%">Submit for verification</button>
           <p class="tiny muted center" style="margin-top:8px">A default milestone schedule is attached — admin can refine timelines &amp; payments.</p>
@@ -435,7 +435,7 @@
       pricingPid = p.id; pricingBase = JSON.parse(JSON.stringify(p.items || []));
       const rows = pricingBase.length ? pricingBase.map((it, i) => `<tr>
           <td>${esc(window.CODEV.itemLabel(it))}</td>
-          <td style="width:200px"><div class="row" style="gap:6px;align-items:center;margin:0"><span class="tiny muted">₦</span><input id="pprice_${i}" type="number" min="0" value="${(it.price === 0 || it.price) ? it.price : ''}" placeholder="Price" style="margin:0"></div></td>
+          <td style="width:200px"><div class="row" style="gap:6px;align-items:center;margin:0"><span class="tiny muted">₦</span><input id="pprice_${i}" type="text" inputmode="numeric" data-money value="${(it.price === 0 || it.price) ? grp(it.price) : ''}" placeholder="Price" style="margin:0"></div></td>
         </tr>`).join('') : `<tr><td colspan="2" class="tiny muted">This listing has no property items yet — add them from the admin editor or re-list.</td></tr>`;
       return sec('', '', `<a class="small muted" href="${back}">← Back to my listings</a>
         <h1 style="font-size:26px;margin:8px 0 2px">${esc(p.title)} — update pricing</h1>
@@ -443,7 +443,7 @@
         <div class="tiny muted" style="margin-bottom:14px">You can edit pricing on your own listing at any time; other details (type, size, documents) are managed with CoDev. Changes appear on the public listing immediately.</div>
         <div class="card pad">
           <div style="overflow-x:auto"><table style="font-size:14px;width:100%"><thead><tr><th style="text-align:left">Property / unit type</th><th style="text-align:left">Price (₦)</th></tr></thead><tbody>${rows}</tbody></table></div>
-          <div class="field" style="max-width:280px;margin:16px 0 0"><label class="tiny muted">Headline &ldquo;from&rdquo; price shown on the listing (₦)</label><input id="ppricefrom" type="number" min="0" value="${(p.priceFrom === 0 || p.priceFrom) ? p.priceFrom : ''}" placeholder="e.g. 25000000"></div>
+          <div class="field" style="max-width:280px;margin:16px 0 0"><label class="tiny muted">Headline &ldquo;from&rdquo; price shown on the listing (₦)</label><input id="ppricefrom" type="text" inputmode="numeric" data-money value="${(p.priceFrom === 0 || p.priceFrom) ? grp(p.priceFrom) : ''}" placeholder="e.g. 25,000,000"></div>
           <div class="row" style="gap:10px;margin-top:16px"><button class="btn primary" onclick="CODEVAPP.savePricing()">Save pricing</button><a class="btn" href="${back}">Cancel</a></div>
         </div>`);
     },
@@ -481,7 +481,7 @@
             <input type="url" id="videoUrl" placeholder="https://youtube.com/…   or   https://vimeo.com/…" value="${listingVideo && !isDataUrl(listingVideo) ? esc(listingVideo) : ''}" oninput="CODEVAPP.setVideoUrl(this.value)">
             <label class="photo-drop" style="margin-top:8px"><input type="file" accept="video/*" onchange="CODEVAPP.addVideo(this)"><span class="pd-inner">🎥 ${listingVideo ? 'Replace video' : 'Upload a video clip (max 20MB)'}</span></label>
             <div id="videoPreview">${videoPreviewHtml()}</div></div>
-          <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Participation from (₦)</label><input name="priceFrom" type="number" min="0" value="${(p.priceFrom === 0 || p.priceFrom) ? p.priceFrom : ''}"></div>
+          <div class="row" style="gap:12px"><div class="field" style="flex:1"><label>Participation from (₦)</label><input name="priceFrom" type="text" inputmode="numeric" data-money value="${(p.priceFrom === 0 || p.priceFrom) ? grp(p.priceFrom) : ''}"></div>
             <div class="field" style="flex:1"><label>Construction stage</label><select name="stage">${CFG.STAGES.map(x => `<option ${x === p.stage ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div>
           <div class="spread" style="margin:6px 0 4px"><label style="margin:0">Construction schedule &amp; milestones</label><button type="button" class="btn sm" onclick="CODEVAPP.addEditMs()">+ Phase</button></div>
           <div id="editMsRows" class="ms-list">${editMsHtml()}</div>
@@ -536,13 +536,13 @@
       <div class="card pad" style="background:var(--soft);margin-top:10px">
         <div class="tiny muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Payment calls</div>
         ${pays.length ? `<div style="overflow-x:auto"><table style="font-size:13px;width:100%"><tbody>${pays.map((pay, idx) => `<tr><td>${esc(pay.label || '')}</td><td class="tiny muted" style="white-space:nowrap">${esc(pay.dueDate || '')}</td><td style="text-align:right;white-space:nowrap">${(pay.amount != null && pay.amount !== '') ? fmtN(pay.amount) : '—'}</td><td style="width:110px"><select onchange="CODEVAPP.devTxPaySet('${p.id}','${t.id}',${idx},'status',this.value)">${['due', 'paid', 'overdue', 'waived'].map(s => `<option ${s === (pay.status || 'due') ? 'selected' : ''}>${s}</option>`).join('')}</select></td><td><button class="btn ghost sm" onclick="CODEVAPP.devTxDelPay('${p.id}','${t.id}',${idx})">✕</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="tiny muted">No payment calls yet.</div>'}
-        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input id="dvpl_${t.id}" placeholder="Label (e.g. Deposit, Milestone 1)" style="flex:2;min-width:150px"><input id="dvpa_${t.id}" type="number" placeholder="Amount (₦)" style="flex:1;min-width:110px"><input id="dvpd_${t.id}" type="date" style="flex:1;min-width:130px"><button class="btn primary sm" onclick="CODEVAPP.devTxAddPay('${p.id}','${t.id}')">+ Add call</button></div>
+        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input id="dvpl_${t.id}" placeholder="Label (e.g. Deposit, Milestone 1)" style="flex:2;min-width:150px"><input id="dvpa_${t.id}" type="text" inputmode="numeric" data-money placeholder="Amount (₦)" style="flex:1;min-width:110px"><input id="dvpd_${t.id}" type="date" style="flex:1;min-width:130px"><button class="btn primary sm" onclick="CODEVAPP.devTxAddPay('${p.id}','${t.id}')">+ Add call</button></div>
         ${tot > 0 ? `<div class="tiny muted" style="margin-top:6px;text-align:right">Paid ${fmtN(paid)} of ${fmtN(tot)}</div>` : ''}
       </div></div>`; }
   async function devTxUnit(pid, id) { const ref = (document.getElementById('dvunit_' + id) || {}).value || ''; try { await db.transactions.update(id, { unitRef: ref }); toast(ref ? ('Linked to ' + ref) : 'Set to whole development'); route(); } catch (e) { toast((e && e.message) || 'Failed'); } }
   async function devTxAddPay(pid, id) { const label = (document.getElementById('dvpl_' + id).value || '').trim(); const amount = document.getElementById('dvpa_' + id).value; const due = document.getElementById('dvpd_' + id).value; if (!label) { toast('Enter a label'); return; }
     const t = (await db.transactions.listForProperty(pid)).find(x => x.id === id) || { payments: [] };
-    const payments = (t.payments || []).concat([{ label, amount: (amount === '' || amount == null) ? null : Number(amount), dueDate: due || '', status: 'due' }]);
+    const payments = (t.payments || []).concat([{ label, amount: (parseN(amount) === '' ? null : parseN(amount)), dueDate: due || '', status: 'due' }]);
     try { await db.transactions.update(id, { payments }); toast('Payment call added'); route(); } catch (e) { toast((e && e.message) || 'Failed'); } }
   async function devTxPaySet(pid, id, idx, k, v) { const t = (await db.transactions.listForProperty(pid)).find(x => x.id === id); if (!t) return; const payments = (t.payments || []).slice(); if (!payments[idx]) return;
     payments[idx] = Object.assign({}, payments[idx], { [k]: (k === 'amount' ? ((v === '' || v == null) ? null : Number(v)) : v) });
@@ -552,8 +552,8 @@
   let pricingBase = [], pricingPid = null;
   async function savePricing() {
     if (!pricingPid) return;
-    const items = (pricingBase || []).map((it, i) => { const el = document.getElementById('pprice_' + i); const v = el ? el.value : ''; return Object.assign({}, it, { price: (v === '' || v == null) ? '' : Number(v) }); });
-    const pfEl = document.getElementById('ppricefrom'); const priceFrom = pfEl ? pfEl.value : '';
+    const items = (pricingBase || []).map((it, i) => { const el = document.getElementById('pprice_' + i); const v = el ? el.value : ''; return Object.assign({}, it, { price: parseN(v) }); });
+    const pfEl = document.getElementById('ppricefrom'); const priceFrom = pfEl ? parseN(pfEl.value) : '';
     try { await db.properties.updatePricing(pricingPid, { items, priceFrom }); toast('Pricing updated'); location.hash = (me() && me().role === 'developer') ? '#/developer' : '#/account'; route(); }
     catch (e) { toast((e && e.message) || 'Could not update pricing'); }
   }
@@ -576,7 +576,7 @@
     const btn = f.querySelector('button[type=submit],button:not([type])'); if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
     const d = { title: f.title.value.trim(), location: f.location.value.trim(), address: f.address.value.trim(),
       items: (listingItems || []).filter(it => it.type), units: f.units.value, deliveryDate: f.deliveryDate.value,
-      summary: f.summary.value.trim(), description: (f.description ? f.description.value.trim() : ''), priceFrom: f.priceFrom.value, stage: f.stage.value, images: listingPhotos.slice(), video: listingVideo || '' };
+      summary: f.summary.value.trim(), description: (f.description ? f.description.value.trim() : ''), priceFrom: (parseN(f.priceFrom.value) || 0), stage: f.stage.value, images: listingPhotos.slice(), video: listingVideo || '' };
     if (editMsDirty) d.milestones = (editMs || []).map(m => ({ name: m.name || '', pct: Number(m.pct) || 0, targetDate: m.targetDate || '' }));
     try { await db.properties.updateDetails(editListingPid, d); toast('Listing updated'); location.hash = (me() && me().role === 'developer') ? '#/developer' : '#/account'; route(); }
     catch (err) { toast((err && err.message) || 'Could not update listing'); if (btn) { btn.disabled = false; btn.textContent = 'Save changes'; } }
@@ -592,13 +592,13 @@
     const bedSel = res ? `<div class="field" style="flex:1;min-width:120px;margin:0"><label class="tiny muted">Bedrooms</label><select onchange="CODEVAPP.itemSetDev(${i},'bedrooms',this.value)"><option value="">—</option>${CFG.BEDROOMS.map(x => `<option ${x === it.bedrooms ? 'selected' : ''}>${x}</option>`).join('')}</select></div>` : '';
     const landF = land ? `<div class="field" style="flex:1;min-width:100px;margin:0"><label class="tiny muted">Size (sqm)</label><input type="number" min="0" value="${esc(it.landSqm || '')}" oninput="CODEVAPP.itemSizeDev(${i},'landSqm',this.value)"></div><div class="field" style="flex:1;min-width:100px;margin:0"><label class="tiny muted">Size (sqft)</label><input type="number" min="0" value="${esc(it.landSqft || '')}" oninput="CODEVAPP.itemSizeDev(${i},'landSqft',this.value)"></div><div class="field" style="flex:2;min-width:190px;margin:0"><label class="tiny muted">Coordinates (lat, lng)</label><input type="text" inputmode="decimal" placeholder="e.g. 6.4281, 3.4219" value="${esc(it.coords || '')}" onchange="CODEVAPP.itemCoordsDev(${i},this)"><div class="tiny muted" id="coordHintDev_${i}" style="margin-top:3px">Decimal degrees (WGS-84). Google-Maps links accepted.</div></div>` : '';
     const unitsF = `<div class="field" style="flex:1;min-width:90px;margin:0"><label class="tiny muted">Units</label><input type="number" min="0" step="1" value="${(it.units === 0 || it.units) ? it.units : ''}" onchange="CODEVAPP.itemSetDev(${i},'units',this.value)"></div>`;
-    const priceF = `<div class="field" style="flex:1;min-width:120px;margin:0"><label class="tiny muted">Price (₦)</label><input type="number" min="0" value="${(it.price === 0 || it.price) ? it.price : ''}" onchange="CODEVAPP.itemSetDev(${i},'price',this.value)"></div>`;
+    const priceF = `<div class="field" style="flex:1;min-width:120px;margin:0"><label class="tiny muted">Price (₦)</label><input type="text" inputmode="numeric" data-money value="${(it.price === 0 || it.price) ? grp(it.price) : ''}" onchange="CODEVAPP.itemSetDev(${i},'price',this.value)"></div>`;
     return `<div class="card pad" style="background:var(--soft)"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">${typeSel}${bedSel}${landF}${unitsF}${priceF}${listingItems.length > 1 ? `<button type="button" class="btn ghost sm" onclick="CODEVAPP.delItemDev(${i})">✕</button>` : ''}</div></div>`; }
   function itemsDevHtml() { return (listingItems || []).map((it, i) => itemRowDevHtml(it, i)).join(''); }
   function renderItemsDev() { const box = document.getElementById('itemRowsDev'); if (box) box.innerHTML = itemsDevHtml(); }
   function addItemDev() { listingItems.push({ type: '', bedrooms: '', landSqm: '', landSqft: '', coords: '', units: '', price: '' }); renderItemsDev(); }
   function delItemDev(i) { listingItems.splice(i, 1); renderItemsDev(); }
-  function itemSetDev(i, k, v) { listingItems[i][k] = v; if (k === 'type') { listingItems[i].bedrooms = ''; listingItems[i].landSqm = ''; listingItems[i].landSqft = ''; listingItems[i].coords = ''; renderItemsDev(); } }
+  function itemSetDev(i, k, v) { listingItems[i][k] = (k === 'price') ? parseN(v) : v; if (k === 'type') { listingItems[i].bedrooms = ''; listingItems[i].landSqm = ''; listingItems[i].landSqft = ''; listingItems[i].coords = ''; renderItemsDev(); } }
   function itemCoordsDev(i, el) { const raw = el.value.trim(); const hint = document.getElementById('coordHintDev_' + i); const c = window.CODEV.parseCoords(raw); if (!raw) { listingItems[i].coords = ''; el.style.borderColor = ''; if (hint) { hint.textContent = 'Decimal degrees (WGS-84). Google-Maps links accepted.'; hint.style.color = ''; } return; } if (c) { const norm = c.lat + ', ' + c.lng; listingItems[i].coords = norm; el.value = norm; el.style.borderColor = 'var(--green)'; if (hint) { hint.textContent = '✓ ' + norm; hint.style.color = 'var(--green)'; } } else { listingItems[i].coords = raw; el.style.borderColor = 'var(--red)'; if (hint) { hint.textContent = '✗ Not a valid coordinate — use e.g. 6.4281, 3.4219'; hint.style.color = 'var(--red)'; } } }
   function itemSizeDev(i, k, v) { listingItems[i][k] = v; const A = 10.7639; const other = k === 'landSqm' ? 'landSqft' : 'landSqm'; listingItems[i][other] = v ? String(Math.round(k === 'landSqm' ? Number(v) * A : Number(v) / A)) : ''; const el = document.querySelector(`#itemRowsDev .card:nth-child(${i + 1}) input[oninput*="'${other}'"]`); if (el) el.value = listingItems[i][other]; }
   // ---- Assurance documents staged during listing creation (uploaded after the listing is created) ----
@@ -755,7 +755,7 @@
 
   async function submitProperty(e) { e.preventDefault(); const f = e.target; const u = me();
     const btn = f.querySelector('button[type=submit],button:not([type])'); if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
-    try { const created = await db.properties.add({ title: f.title.value.trim(), developer: f.developer.value.trim(), location: f.location.value.trim(), address: f.address.value.trim(), items: (listingItems || []).filter(it => it.type), units: f.units.value, deliveryDate: f.deliveryDate.value, summary: f.summary.value.trim(), description: (f.description ? f.description.value.trim() : ''), priceFrom: Number(f.priceFrom.value), stage: f.stage.value, images: listingPhotos.slice(), video: listingVideo || '' });
+    try { const created = await db.properties.add({ title: f.title.value.trim(), developer: f.developer.value.trim(), location: f.location.value.trim(), address: f.address.value.trim(), items: (listingItems || []).filter(it => it.type), units: f.units.value, deliveryDate: f.deliveryDate.value, summary: f.summary.value.trim(), description: (f.description ? f.description.value.trim() : ''), priceFrom: (parseN(f.priceFrom.value) || 0), stage: f.stage.value, images: listingPhotos.slice(), video: listingVideo || '' });
       // Upload any documents attached during creation, now that the listing has an id.
       const newId = Array.isArray(created) ? (created[0] && created[0].id) : (created && created.id);
       const staged = Object.keys(listingDocs || {});

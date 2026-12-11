@@ -775,6 +775,17 @@ window.CODEV = (function () {
   // Always group thousands with commas (e.g. ₦13,000,000) regardless of the device locale,
   // which toLocaleString() alone does not guarantee on every browser/ICU build.
   const fmtN = (n) => '₦' + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  // Group an integer with commas, no currency symbol — for prefilling money inputs (e.g. 47687500 -> "47,687,500").
+  const grp = (n) => { const s = String(n == null ? '' : n).replace(/[^0-9]/g, ''); return s ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''; };
+  // Parse a (possibly comma-formatted) money input back to a plain Number, or '' when empty.
+  const parseN = (v) => { const s = String(v == null ? '' : v).replace(/[^0-9.]/g, ''); return s === '' ? '' : Number(s); };
+  // Live comma-grouping for any <input data-money> as the user types (caret-preserving). Attached once.
+  const _fmtMoneyEl = (el) => { const old = el.value, sel = (el.selectionStart == null ? old.length : el.selectionStart);
+    const digits = old.replace(/[^0-9]/g, ''); const f = digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''; if (f === old) return;
+    el.value = f; try { const before = old.slice(0, sel).replace(/[^0-9]/g, '').length; let pos = 0, cnt = 0;
+      while (pos < f.length && cnt < before) { const c = f.charCodeAt(pos); if (c >= 48 && c <= 57) cnt++; pos++; } el.setSelectionRange(pos, pos); } catch (e) {} };
+  if (typeof document !== 'undefined') document.addEventListener('input', (e) => { const t = e.target;
+    if (t && t.getAttribute && t.getAttribute('data-money') != null) _fmtMoneyEl(t); }, true);
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   // Unique, human-readable listing reference — generated once a listing is complete
@@ -841,5 +852,5 @@ window.CODEV = (function () {
   const coordsLabel = (raw) => { const c = parseCoords(raw); return c ? c.lat + ', ' + c.lng : ''; };
   const mapUrl = (raw) => { const c = parseCoords(raw); return c ? 'https://www.google.com/maps?q=' + c.lat + ',' + c.lng : ''; };
 
-  return { CFG, auth, db, fmtN, esc, now: nowISO, makeListingRef, unitIds, isResidential, isLand, propTypeLabel, itemLabel, priceRange, parseCoords, coordsLabel, mapUrl };
+  return { CFG, auth, db, fmtN, grp, parseN, esc, now: nowISO, makeListingRef, unitIds, isResidential, isLand, propTypeLabel, itemLabel, priceRange, parseCoords, coordsLabel, mapUrl };
 })();
