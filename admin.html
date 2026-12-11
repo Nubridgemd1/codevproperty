@@ -62,7 +62,7 @@
 <div class="toast" id="toast"></div>
 <div class="modal-bg" id="modal"><div class="modal wide"><div class="spread" style="margin-bottom:14px"><h3 id="mTitle" style="margin:0">Edit</h3><button class="btn ghost sm" onclick="ADMIN.closeModal()">✕</button></div><div id="mBody"></div></div></div>
 
-<script src="data.js?v=42"></script>
+<script src="data.js?v=49"></script>
 <script>
 (function(){
   const { CFG, auth, db, fmtN, esc } = window.CODEV;
@@ -385,7 +385,7 @@
         <div class="grid" style="gap:10px">${txs.length?txs.map(t=>adminTxCard(t,p)).join(''):'<div class="tiny muted">No transactions yet.</div>'}</div>`;
     }catch(e){ $('#mBody').innerHTML='<div class="muted">Could not load transactions. Run TRANSACTIONS.sql if you have not.</div>'; } }
   function adminTxCard(t,p){ const st=t.status; const unitOpts=(p&&p.ref)?window.CODEV.unitIds(p.ref,p.units):[];
-    return `<div class="card pad"><div class="spread"><div><b>${esc(t.userName||t.userEmail||'Buyer')}</b> · ${esc(TXT[t.txType]||t.txType)}${t.amount?` · ₦${Number(t.amount).toLocaleString()}`:''}${t.unitRef?` · <span class="badge role" style="font-family:monospace">${esc(t.unitRef)}</span>`:''}</div>${txBadge(st)}</div>
+    return `<div class="card pad"><div class="spread"><div><b>${esc(t.userName||t.userEmail||'Buyer')}</b> · ${esc(TXT[t.txType]||t.txType)}${t.amount?` · ${fmtN(t.amount)}`:''}${t.unitRef?` · <span class="badge role" style="font-family:monospace">${esc(t.unitRef)}</span>`:''}</div>${txBadge(st)}</div>
       <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><select id="txs_${t.id}">${Object.keys(TXS).map(s=>`<option value="${s}" ${s===st?'selected':''}>${esc(TXS[s])}</option>`).join('')}</select><button class="btn ghost sm" onclick="ADMIN.setTxStatus('${t.id}','${t.propertyId}')">Update status</button><label class="btn ghost sm" style="cursor:pointer">📎 Attach document<input type="file" accept="application/pdf,image/*" style="display:none" onchange="ADMIN.txAttach('${t.id}','${t.propertyId}',this)"></label></div>
       ${(p&&p.ref)?`<div class="row" style="gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><span class="tiny muted">Unit / asset:</span><select id="txunit_${t.id}" onchange="ADMIN.txSetUnit('${t.id}','${t.propertyId}')" style="min-width:170px"><option value="">— Whole development —</option>${unitOpts.map(u=>`<option value="${esc(u)}" ${u===t.unitRef?'selected':''}>${esc(u)}</option>`).join('')}</select></div>`:''}
       ${(t.documents||[]).length?`<div class="tiny muted" style="margin-top:8px">Documents:</div>${(t.documents||[]).map(d=>`<div class="spread" style="padding:3px 0"><span class="small">${esc(d.title||d.docType)}${d.docType==='signed'?' <span class="badge role">buyer-signed</span>':''}</span>${d.fileData?`<a class="btn ghost sm" href="${d.fileData}" download="${esc(d.fileName||'document')}">Download</a>`:''}</div>`).join('')}`:''}
@@ -394,11 +394,11 @@
         <div class="tiny muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Payment calls <span style="text-transform:none;font-weight:400">· tracked for this buyer${t.unitRef?' · '+esc(t.unitRef):''}</span></div>
         ${(t.payments||[]).length?`<div style="overflow-x:auto"><table style="font-size:13px;width:100%"><tbody>${(t.payments||[]).map((pay,idx)=>`<tr>
           <td>${esc(pay.label||'')}</td><td class="tiny muted" style="white-space:nowrap">${esc(pay.dueDate||'')}</td>
-          <td style="text-align:right;white-space:nowrap">${(pay.amount!=null&&pay.amount!=='')?'₦'+Number(pay.amount).toLocaleString():'—'}</td>
+          <td style="text-align:right;white-space:nowrap">${(pay.amount!=null&&pay.amount!=='')?fmtN(pay.amount):'—'}</td>
           <td style="width:110px"><select onchange="ADMIN.txPaySet('${t.id}','${t.propertyId}',${idx},'status',this.value)">${['due','paid','overdue','waived'].map(s=>`<option ${s===(pay.status||'due')?'selected':''}>${s}</option>`).join('')}</select></td>
           <td><button class="btn ghost sm" onclick="ADMIN.txDelPay('${t.id}','${t.propertyId}',${idx})">✕</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="tiny muted">No payment calls yet.</div>'}
         <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input id="txpl_${t.id}" placeholder="Label (e.g. Deposit, Milestone 1)" style="flex:2;min-width:150px"><input id="txpa_${t.id}" type="number" placeholder="Amount (₦)" style="flex:1;min-width:110px"><input id="txpd_${t.id}" type="date" style="flex:1;min-width:130px"><button class="btn primary sm" onclick="ADMIN.txAddPay('${t.id}','${t.propertyId}')">+ Add call</button></div>
-        ${(function(){ const pays=t.payments||[]; const tot=pays.reduce((n,x)=>n+(Number(x.amount)||0),0); const paid=pays.filter(x=>x.status==='paid').reduce((n,x)=>n+(Number(x.amount)||0),0); return tot>0?`<div class="tiny muted" style="margin-top:6px;text-align:right">Paid ₦${paid.toLocaleString()} of ₦${tot.toLocaleString()}</div>`:''; })()}
+        ${(function(){ const pays=t.payments||[]; const tot=pays.reduce((n,x)=>n+(Number(x.amount)||0),0); const paid=pays.filter(x=>x.status==='paid').reduce((n,x)=>n+(Number(x.amount)||0),0); return tot>0?`<div class="tiny muted" style="margin-top:6px;text-align:right">Paid ${fmtN(paid)} of ${fmtN(tot)}</div>`:''; })()}
       </div>
       ${t.completedAt?`<div class="small" style="margin-top:8px;color:var(--green)"><b>Completed &amp; archived</b> ${esc(new Date(t.completedAt).toLocaleDateString())}${t.completionRef?' · Ref '+esc(t.completionRef):''}${t.completionNote?'<div class="tiny muted">'+esc(t.completionNote)+'</div>':''}</div>`:`
       <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><input id="txcr_${t.id}" placeholder="Completion ref" style="flex:1;min-width:120px"><input id="txcn_${t.id}" placeholder="Completion note" style="flex:2;min-width:150px"><button class="btn sm navy" onclick="ADMIN.completeTx('${t.id}','${t.propertyId}')">Mark completed &amp; archive</button></div>`}
@@ -653,7 +653,7 @@
         <div class="field" style="flex:1;min-width:120px"><label>NGN per $1 (${esc(cs.NGN||'₦')})</label><input name="NGN" type="number" step="0.0001" min="0" value="${esc(String(fx.NGN||1600))}" required></div>
         <div class="field" style="flex:1;min-width:120px"><label>GBP per $1 (${esc(cs.GBP||'£')})</label><input name="GBP" type="number" step="0.0001" min="0" value="${esc(String(fx.GBP||0.79))}" required></div>
         <div class="field" style="flex:0 0 auto"><button class="btn primary" id="fxBtn">Save rates</button></div>
-      </div><p class="tiny muted" style="margin:2px 0 0">Example: at ₦${esc(Number(fx.NGN||1600).toLocaleString())}/$, the “Under $25,000” band shows as “Under ₦${esc(Math.round(25000*(fx.NGN||1600)).toLocaleString())}”.</p></form></div>`;
+      </div><p class="tiny muted" style="margin:2px 0 0">Example: at ${esc(fmtN(fx.NGN||1600))}/$, the “Under $25,000” band shows as “Under ${esc(fmtN(25000*(fx.NGN||1600)))}”.</p></form></div>`;
     const admins=ACCS.filter(a=>a.role==='admin'||a.role==='legal');
     const rows=admins.map(a=>{ const eff=(Array.isArray(a.permissions)&&a.permissions.length)?a.permissions:(a.role==='legal'?['legal_review']:ALLP); const primary=String(a.email||'').toLowerCase()===String(CFG.ADMIN_EMAIL||'').toLowerCase();
       return `<tr>

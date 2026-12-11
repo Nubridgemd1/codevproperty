@@ -772,7 +772,9 @@ window.CODEV = (function () {
   const auth = configured ? sbAuth : localAuth;
   const db = configured ? sbDB : localDB;
 
-  const fmtN = (n) => '₦' + (Number(n) || 0).toLocaleString();
+  // Always group thousands with commas (e.g. ₦13,000,000) regardless of the device locale,
+  // which toLocaleString() alone does not guarantee on every browser/ICU build.
+  const fmtN = (n) => '₦' + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   // Unique, human-readable listing reference — generated once a listing is complete

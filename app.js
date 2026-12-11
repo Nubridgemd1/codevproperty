@@ -779,7 +779,7 @@
   // Amount bands anchored in USD, converted to the chosen currency using super-admin-editable FX rates.
   const AMOUNT_USD = [25000, 50000, 100000, 250000, 500000, 1000000];
   let _fx = null;
-  function fmtCur(v, sym) { return sym + Math.round(v).toLocaleString('en-US'); }
+  function fmtCur(v, sym) { return sym + Math.round(Number(v) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function amountBands(cur, fx) { const r = (fx && fx[cur]) || 1; const sym = (CFG.CURRENCY_SYMBOLS || {})[cur] || (cur + ' ');
     const out = ['Under ' + fmtCur(AMOUNT_USD[0] * r, sym)];
     for (let i = 1; i < AMOUNT_USD.length; i++) out.push(fmtCur(AMOUNT_USD[i - 1] * r, sym) + ' – ' + fmtCur(AMOUNT_USD[i] * r, sym));
