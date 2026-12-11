@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CoDev Gallery — Verified Developments</title>
+<meta name="description" content="Shareable flyers of CoDev's verified property developments across Nigeria — generated live and always up to date. WhatsApp, Instagram, X & Facebook ready.">
+<meta name="theme-color" content="#0f2233">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CoDev">
+<meta property="og:title" content="CoDev Gallery — Verified Developments">
+<meta property="og:description" content="Co-develop verified property across Nigeria — Ikoyi, Victoria Island, Lekki, Abuja & beyond. Always up to date.">
+<meta property="og:url" content="https://codevproperty.com/gallery">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=18">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=18">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --navy:#0f2233;--navy2:#1c3a52;--bronze:#a9782f;--bronze2:#c79a4f;--green:#2f7d5b;--red:#b3402f;
+  --ink:#26333f;--ink2:#5a6b78;--line:#e4e8ec;--soft:#f6f8f9;--cream:#faf8f4;
+  --bg:#f2eee7;--card:#ffffff;--fg:#26333f;--head:#0f2233;--shadow:0 18px 40px rgba(15,34,51,.12);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c161f;--card:#15242f;--fg:#dfe6ec;--head:#f3f6f9;--ink:#cdd6de;--ink2:#9fb0bc;
+  --line:#26384a;--soft:#13222e;--cream:#13222e;--shadow:0 18px 40px rgba(0,0,0,.4);color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0c161f;--card:#15242f;--fg:#dfe6ec;--head:#f3f6f9;--ink:#cdd6de;--ink2:#9fb0bc;
+  --line:#26384a;--soft:#13222e;--cream:#13222e;--shadow:0 18px 40px rgba(0,0,0,.4);color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif;line-height:1.5}
+img{max-width:100%}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;color:var(--head);letter-spacing:-.01em;margin:0}
+a{color:inherit}
+.top{background:linear-gradient(165deg,var(--navy),var(--navy2));color:#fff}
+.top .wrap{padding-top:26px;padding-bottom:28px}
+.homelink{display:inline-flex;align-items:center;gap:7px;color:#c7d3dd;font-size:13.5px;font-weight:600;margin-bottom:16px}
+.homelink:hover{color:#fff}
+.brandrow{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.brand{display:flex;align-items:center;gap:13px}
+.brand .mark{width:52px;height:52px;border:2px solid var(--bronze2);border-radius:13px;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-weight:700;color:#fff;font-size:28px}
+.brand b{font-family:'Fraunces',serif;font-size:26px;font-weight:700;display:block;line-height:1;color:#fff}
+.brand small{font-size:10px;letter-spacing:3px;color:var(--bronze2);text-transform:uppercase;font-weight:700}
+.brandtag{display:inline-flex;align-items:center;gap:7px;background:rgba(199,154,79,.16);border:1px solid rgba(199,154,79,.4);color:var(--bronze2);font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:30px}
+.live{display:inline-flex;align-items:center;gap:7px;background:rgba(47,125,91,.2);border:1px solid rgba(47,125,91,.5);color:#8fe0b8;font-size:12px;font-weight:700;padding:5px 11px;border-radius:30px}
+.live .dot{width:8px;height:8px;border-radius:50%;background:#43d17f;box-shadow:0 0 0 0 rgba(67,209,127,.6);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(67,209,127,.5)}70%{box-shadow:0 0 0 7px rgba(67,209,127,0)}100%{box-shadow:0 0 0 0 rgba(67,209,127,0)}}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--bronze2);margin:20px 0 6px}
+.top h1{color:#fff;font-size:clamp(27px,5.4vw,42px);line-height:1.06;font-weight:600}
+.top h1 em{color:var(--bronze2);font-style:normal}
+.lede{color:#c7d3dd;font-size:15px;max-width:62ch;margin:11px 0 0}
+.cbar{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.14)}
+.cgrp{display:flex;flex-wrap:wrap;gap:9px 20px;align-items:center}
+.ci{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#eaf0f5}
+.ci svg{width:17px;height:17px;fill:var(--bronze2);flex:none}
+.socrow{display:flex;align-items:center;gap:9px;margin-left:auto}
+.soc{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid rgba(255,255,255,.22);border-radius:10px;color:#fff;transition:.15s}
+.soc:hover{border-color:var(--bronze2);color:var(--bronze2);background:rgba(255,255,255,.06)}
+.soc svg{width:18px;height:18px;fill:currentColor}
+.sochandle{font-size:13px;font-weight:700;color:var(--bronze2)}
+.qrwrap{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:11px 14px;margin-top:16px;width:max-content;max-width:100%}
+.qrwrap #qr{width:70px;height:70px;background:#fff;border-radius:8px;padding:5px;flex:none}
+.qrwrap #qr img,.qrwrap #qr canvas{display:block;width:100%;height:100%}
+.qrwrap .qt b{display:block;font-family:'Fraunces',serif;color:#fff;font-size:15.5px}
+.qrwrap .qt span{font-size:12px;color:#aebcc7}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 2px}
+.toolbar .lbl{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);margin-right:4px}
+.tip{font-size:13px;color:var(--ink2);margin:10px 0 0;line-height:1.5;max-width:76ch}
+.tip b{color:var(--bronze)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:13.5px;font-weight:600;font-family:inherit;padding:9px 15px;border-radius:9px;cursor:pointer;transition:.15s;text-decoration:none}
+.btn:hover{border-color:var(--bronze);color:var(--bronze);transform:translateY(-1px)}
+.btn svg{width:17px;height:17px;fill:currentColor}
+.btn.primary{background:var(--bronze);border-color:var(--bronze);color:#fff}
+.btn.primary:hover{background:#b9873b;color:#fff}
+.btn.ico{width:38px;height:38px;padding:0;justify-content:center}
+.btn.ico svg{width:18px;height:18px}
+.btn.wa:hover{border-color:#25d366;color:#1a9e4b}
+.btn.fb:hover{border-color:#1877f2;color:#1877f2}
+.btn.xx:hover{border-color:#8899a6;color:#657786}
+.btn.ig:hover{border-color:#c13584;color:#c13584}
+.btn.sv:hover{border-color:var(--bronze);color:var(--bronze)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:26px 0 10px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr);gap:18px}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:.18s}
+.card:hover{transform:translateY(-3px);box-shadow:0 26px 52px rgba(15,34,51,.17)}
+.shot{position:relative;cursor:zoom-in;background:var(--navy);aspect-ratio:4/3;overflow:hidden;line-height:0}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.shot .sh{position:absolute;inset:0;background:linear-gradient(to top,rgba(15,34,51,.86) 0%,rgba(15,34,51,.1) 44%,rgba(15,34,51,.28) 100%)}
+.chip{position:absolute;top:11px;left:11px;z-index:2;display:flex;align-items:center;gap:7px;color:#fff}
+.chip .m{width:28px;height:28px;border:1.5px solid var(--bronze2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-weight:700;font-size:16px;background:rgba(15,34,51,.3)}
+.chip b{font-family:'Fraunces',serif;font-size:15px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.vb{position:absolute;top:12px;right:12px;z-index:2;display:flex;align-items:center;gap:5px;background:rgba(47,125,91,.92);color:#fff;font-size:11px;font-weight:700;padding:5px 11px 5px 8px;border-radius:30px;letter-spacing:.3px}
+.vb.sold{background:var(--red)}
+.vb svg{width:13px;height:13px}
+.ov{position:absolute;left:14px;right:14px;bottom:12px;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.ov .loc{color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.6);display:flex;align-items:center;gap:5px}
+.ov .loc svg{width:15px;height:15px;fill:var(--bronze2)}
+.ov .pr{text-align:right;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.ov .pr .f{font-size:9.5px;letter-spacing:1.5px;color:var(--bronze2);font-weight:700;text-transform:uppercase}
+.ov .pr .v{font-family:'Fraunces',serif;font-size:20px;font-weight:700;line-height:1}
+.zoom{position:absolute;top:12px;right:12px}
+.meta{padding:14px 16px 6px}
+.meta h3{font-size:18.5px;line-height:1.16;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.3em}
+.meta .sub{font-size:13px;color:var(--ink2);margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.meta .sub .pr{color:var(--bronze);font-weight:700}
+.meta .dev{font-size:12.5px;color:var(--ink2);margin-top:3px}
+.cactions{display:flex;gap:7px;padding:6px 16px 16px;margin-top:auto;flex-wrap:wrap;align-items:center}
+.cactions .btn{padding:8px 12px;font-size:12.5px}
+.state{padding:60px 16px;text-align:center;color:var(--ink2)}
+.spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--bronze);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 14px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.skel{background:linear-gradient(100deg,var(--line) 30%,var(--soft) 50%,var(--line) 70%);background-size:200% 100%;animation:sk 1.2s linear infinite}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+.lb{position:fixed;inset:0;background:rgba(8,16,24,.93);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.lb.open{display:flex}
+.lb .inner{max-width:540px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:12px}
+.lb canvas,.lb img{width:100%;height:auto;max-height:74vh;object-fit:contain;border-radius:12px;box-shadow:0 30px 70px rgba(0,0,0,.6);background:var(--navy)}
+.lb .lbtools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.lb .close{position:fixed;top:16px;right:18px;background:rgba(255,255,255,.14);color:#fff;border:none;width:42px;height:42px;border-radius:50%;font-size:22px;cursor:pointer}
+.foot{margin-top:38px;background:var(--navy);color:#c7d3dd}
+.foot .wrap{padding:26px 16px}
+.foot .fb{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.foot a.fl{color:var(--bronze2);font-weight:700}
+.note{font-size:12px;color:#8aa0b0;margin-top:12px;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:11px 20px;border-radius:30px;font-size:13.5px;font-weight:600;opacity:0;transition:.25s;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="wrap">
+    <a class="homelink" href="../"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M15 18l-6-6 6-6"/></svg> Back to CoDev</a>
+    <div class="brandrow">
+      <div class="brand"><div class="mark">C</div><div><b>CoDev</b><small>Property Co-Development</small></div></div>
+      <span class="brandtag">codevproperty.com/gallery</span>
+      <span class="live"><span class="dot"></span>Live &middot; auto-updating</span>
+    </div>
+    <div class="eyebrow">Verified Developments</div>
+    <h1>Co-develop <em>verified</em> property across Nigeria</h1>
+    <p class="lede">Every verified development on CoDev, as a share-ready flyer &mdash; generated live, so new listings and current prices always appear automatically. Tap <b style="color:#fff">Share</b> to post the flyer straight to WhatsApp, Instagram, X or Facebook.</p>
+    <div class="cbar">
+      <div class="cgrp">
+        <a class="ci" href="tel:+447338259821"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.3 1l-2.2 2.2z"/></svg>+44 7338 259821</a>
+        <a class="ci" href="tel:+447757546547"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.3 1l-2.2 2.2z"/></svg>+44 7757 546547</a>
+        <a class="ci" href="tel:+2347061047390"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.3 1l-2.2 2.2z"/></svg>+234 706 104 7390</a>
+        <a class="ci" href="mailto:sales@codevproperty.com"><svg viewBox="0 0 24 24"><path d="M3 5h18c.6 0 1 .4 1 1v12c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1V6c0-.6.4-1 1-1zm9 7L4 7v1l8 5 8-5V7l-8 5z"/></svg>sales@codevproperty.com</a>
+      </div>
+      <div class="socrow">
+        <a class="soc" href="https://facebook.com/codevproperty" target="_blank" rel="noopener" title="Facebook @codevproperty"><svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 10-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0022 12z"/></svg></a>
+        <a class="soc" href="https://instagram.com/codevproperty" target="_blank" rel="noopener" title="Instagram @codevproperty"><svg viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.3 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1 .4 2.2.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c-.1 1.2-.3 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1 .4-2.2.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.3-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9c.1-1.2.3-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2zm0 3.1A6.7 6.7 0 1012 18.7 6.7 6.7 0 0012 5.3zm0 11a4.3 4.3 0 110-8.6 4.3 4.3 0 010 8.6zm6.9-11.3a1.6 1.6 0 11-3.2 0 1.6 1.6 0 013.2 0z"/></svg></a>
+        <a class="soc" href="https://tiktok.com/@codevproperty" target="_blank" rel="noopener" title="TikTok @codevproperty"><svg viewBox="0 0 24 24"><path d="M16.6 5.8a4.8 4.8 0 01-2.9-2.3h-2.4v12.1a2.6 2.6 0 11-1.9-2.5V8.5a5 5 0 102.3 4.2V8.2a7.2 7.2 0 004 1.3V6.9a4.6 4.6 0 01-1.1-.1z"/></svg></a>
+        <span class="sochandle">@codevproperty</span>
+      </div>
+    </div>
+    <div class="qrwrap"><div id="qr"></div><div class="qt"><b>codevproperty.com/gallery</b><span>Scan to open this live gallery</span></div></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="toolbar">
+    <span class="lbl">Share the gallery</span>
+    <a class="btn wa" id="shareAllWa" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.5 15.2L2 22l4.9-1.5A10 10 0 1012 2z"/></svg>WhatsApp</a>
+    <a class="btn xx" id="shareAllX" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M17.5 3h3l-6.6 7.5L21.7 21h-5.9l-4.3-5.6L6.5 21H3.5l7-8L2.5 3h6l3.9 5.2L17.5 3z"/></svg>X</a>
+    <a class="btn fb" id="shareAllFb" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 10-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0022 12z"/></svg>Facebook</a>
+    <button class="btn" id="copyAll"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 00-2 2v12h2V3h12V1zm3 4H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2z"/></svg>Copy link</button>
+  </div>
+  <p class="tip">Tap <b>Share</b> on any flyer to post the actual image to WhatsApp, Instagram, X, Facebook or anywhere. The WhatsApp / Facebook / X buttons share the caption and a link to that development; for Instagram, the flyer saves and the caption copies so you can post it in the app.</p>
+  <div class="grid" id="grid"><div class="state" style="grid-column:1/-1"><div class="spin"></div>Loading verified developments&hellip;</div></div>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="fb">
+      <div class="brand"><div class="mark" style="width:42px;height:42px;font-size:22px">C</div><div><b style="font-size:21px">CoDev</b><small>Property Co-Development</small></div></div>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <a class="fl" href="../">codevproperty.com</a>
+        <a class="fl" href="https://facebook.com/codevproperty" target="_blank" rel="noopener">Facebook</a>
+        <a class="fl" href="https://instagram.com/codevproperty" target="_blank" rel="noopener">Instagram</a>
+        <a class="fl" href="https://tiktok.com/@codevproperty" target="_blank" rel="noopener">TikTok</a>
+        <span class="sochandle">@codevproperty</span>
+      </div>
+    </div>
+    <p class="note">Every development is verified and legally reviewed before it appears publicly. Investor capital moves only through licensed banking, escrow and KYC partners, released against verified construction milestones. CoDev facilitates property co-development and is not a bank; nothing here is investment, legal or tax advice. Prices shown are indicative starting prices and may change.</p>
+  </div>
+</footer>
+
+<div class="lb" id="lb"><button class="close" id="lbClose" aria-label="Close">&times;</button><div class="inner"><div id="lbStage"></div><div class="lbtools">
+<button class="btn primary" id="lbShare"><svg viewBox="0 0 24 24"><path d="M18 8a3 3 0 10-2.82-4H15a3 3 0 00.1 1.3L8.9 8.6a3 3 0 100 6.8l6.2 3.3a3 3 0 10.9-1.82l-6.2-3.3a3 3 0 000-1.36l6.2-3.3c.53.56 1.28.92 2.1.92z"/></svg>Share</button>
+<a class="btn ico wa" id="lbWa" title="WhatsApp" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.5 15.2L2 22l4.9-1.5A10 10 0 1012 2z"/></svg></a>
+<a class="btn ico fb" id="lbFb" title="Facebook" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 10-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0022 12z"/></svg></a>
+<a class="btn ico xx" id="lbX" title="X" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M17.5 3h3l-6.6 7.5L21.7 21h-5.9l-4.3-5.6L6.5 21H3.5l7-8L2.5 3h6l3.9 5.2L17.5 3z"/></svg></a>
+<button class="btn ico ig" id="lbIg" title="Instagram — save image + copy caption"><svg viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.3 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1 .4 2.2.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c-.1 1.2-.3 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1 .4-2.2.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.3-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9c.1-1.2.3-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2zm0 3.1A6.7 6.7 0 1012 18.7 6.7 6.7 0 0012 5.3zm0 11a4.3 4.3 0 110-8.6 4.3 4.3 0 010 8.6zm6.9-11.3a1.6 1.6 0 11-3.2 0 1.6 1.6 0 013.2 0z"/></svg></button>
+<button class="btn ico sv" id="lbDl" title="Save flyer image"><svg viewBox="0 0 24 24"><path d="M12 3v10m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const SB='https://zfjwbdfaxgvdwepmkwce.supabase.co';
+const KEY='sb_publishable_cCeODQr-6RbZQ98vQ1awnA_FK5wiljs';
+const SITE='https://codevproperty.com';
+const GALLERY=SITE+'/gallery';
+const PHONES=['+44 7338 259821','+44 7757 546547','+234 706 104 7390'];
+const EMAIL='sales@codevproperty.com', HANDLE='@codevproperty';
+let ITEMS=[];
+const toastEl=document.getElementById('toast');
+function toast(m){ toastEl.textContent=m; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>toastEl.classList.remove('show'),2300); }
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmtN=n=>'₦'+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');
+function priceOf(p){ if(p.price_from) return Number(p.price_from); if(p.price) return Number(p.price);
+  const nums=(p.property_items||[]).map(i=>Number(i&&i.price)).filter(n=>n>0); return nums.length?Math.min.apply(null,nums):0; }
+function locClean(loc){ if(!loc) return 'Nigeria';
+  loc=String(loc).replace(/^Lagos - /,'Lagos · ').replace(/^Abuja ?- ?/,'Abuja · ').replace(/^Abuja-/,'Abuja · ').replace(/^Anambra - /,'Anambra · ');
+  if(loc.length>36) loc=loc.split(',')[0].slice(0,36); return loc; }
+function deliv(p){ if(!p.delivery_date) return null; const d=new Date(p.delivery_date); if(isNaN(d)) return p.delivery_date;
+  return d.toLocaleDateString('en-GB',{month:'short',year:'numeric'}); }
+function ctaFor(p){ if(p.sold) return 'View this development on CoDev.';
+  if(/Completion|Handover/i.test(p.stage||'')) return 'Move-in ready — book an inspection today.';
+  if(/Land|Commencement/i.test(p.stage||'')) return 'Secure your plot early — enquire today.';
+  return 'Co-develop verified property — enquire today.'; }
+function listingUrl(id){ return SITE+'/#/opp/'+id; }
+function shareMsg(p){ const pr=priceOf(p); return p.title+' — '+locClean(p.location)+(pr?' · from '+fmtN(pr):'')+'. Verified co-development on CoDev. '+listingUrl(p.id); }
+function waUrl(t){ return 'https://wa.me/?text='+encodeURIComponent(t); }
+function xUrl(t,u){ return 'https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(u||listingUrl); }
+function fbUrl(u){ return 'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u); }
+
+/* ---------- Live data ---------- */
+async function load(){
+  const cols='id,ref,title,developer,location,address,property_type,bedrooms,price,property_items,units,delivery_date,summary,price_from,stage,sold,cover:images->0';
+  try{
+    const res=await fetch(SB+'/rest/v1/properties?status=eq.verified&order=created_at.desc&limit=60&select='+cols,
+      {headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    ITEMS=(await res.json())||[];
+  }catch(e){
+    document.getElementById('grid').innerHTML='<div class="state" style="grid-column:1/-1">Couldn’t load developments right now. Please refresh in a moment.<br><br><a class="btn" href="'+SITE+'">Open CoDev</a></div>';
+    return;
+  }
+  render();
+  // Optional deep-link to a specific flyer: /gallery?flyer=<index> or #flyer-<index>
+  try{ const q=new URLSearchParams(location.search); let fi=q.get('flyer');
+    if(fi==null && /^#flyer-\d+$/.test(location.hash)) fi=location.hash.slice(7);
+    if(fi!=null){ const idx=Math.max(0,Math.min(ITEMS.length-1,parseInt(fi,10)||0)); if(ITEMS.length) openLb(idx); } }catch(e){}
+}
+function render(){
+  const grid=document.getElementById('grid');
+  if(!ITEMS.length){ grid.innerHTML='<div class="state" style="grid-column:1/-1">No verified developments are live yet — check back soon.</div>'; return; }
+  grid.innerHTML='';
+  ITEMS.forEach((p,i)=>{
+    const pr=priceOf(p); const cover=p.cover||'';
+    const badge=p.sold?'<span class="vb sold"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 7h16v2H4zm0 4h16v2H4zm0 4h10v2H4z"/></svg>SOLD</span>'
+      :'<span class="vb"><svg viewBox="0 0 24 24" fill="none"><path d="M9 12.5l2 2 4-4.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9.2" stroke="#fff" stroke-width="2"/></svg>VERIFIED</span>';
+    const card=document.createElement('article'); card.className='card';
+    card.innerHTML=
+      '<div class="shot" data-i="'+i+'">'+
+        (cover?'<img src="'+cover+'" alt="'+esc(p.title)+'" loading="lazy">':'<div style="width:100%;height:100%;background:linear-gradient(135deg,#0f2233,#1c3a52)"></div>')+
+        '<div class="sh"></div>'+
+        '<div class="chip"><div class="m">C</div><b>CoDev</b></div>'+badge+
+        '<div class="ov"><div class="loc"><svg viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1112 6a2.5 2.5 0 010 5.5z"/></svg>'+esc(locClean(p.location))+'</div>'+
+          (pr?'<div class="pr"><div class="f">From</div><div class="v">'+esc(fmtN(pr))+'</div></div>':'')+'</div>'+
+      '</div>'+
+      '<div class="meta"><h3>'+esc(p.title)+'</h3>'+
+        '<div class="sub"><span>'+esc(locClean(p.location))+'</span>'+(pr?'<span class="pr">from '+esc(fmtN(pr))+'</span>':'')+'</div>'+
+        '<div class="dev">by '+esc(p.developer||'CoDev developer')+'</div></div>'+
+      '<div class="cactions">'+
+        '<button class="btn primary shareBtn" data-i="'+i+'"><svg viewBox="0 0 24 24"><path d="M18 8a3 3 0 10-2.82-4H15a3 3 0 00.1 1.3L8.9 8.6a3 3 0 100 6.8l6.2 3.3a3 3 0 10.9-1.82l-6.2-3.3a3 3 0 000-1.36l6.2-3.3c.53.56 1.28.92 2.1.92z"/></svg>Share</button>'+
+        '<a class="btn ico wa" title="WhatsApp" target="_blank" rel="noopener" href="'+waUrl(shareMsg(p))+'"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.5 15.2L2 22l4.9-1.5A10 10 0 1012 2zm0 18a8 8 0 01-4.1-1.1l-.3-.2-2.9.9.9-2.8-.2-.3A8 8 0 1112 20zm4.4-6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.5 6.5 0 01-1.9-1.2 7.3 7.3 0 01-1.3-1.7c-.1-.2 0-.4.1-.5l.4-.4c.1-.2.2-.3.2-.5s0-.3-.1-.4l-.8-1.8c-.2-.4-.4-.4-.5-.4h-.5a.9.9 0 00-.7.3A2.8 2.8 0 006 9.5c0 1.7 1.2 3.3 1.4 3.5s2.4 3.7 5.8 5c.8.3 1.4.5 1.9.7.8.2 1.5.2 2.1.1.6-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1 0-.2-.2-.2-.4-.3z"/></svg></a>'+
+        '<a class="btn ico fb" title="Facebook" target="_blank" rel="noopener" href="'+fbUrl(listingUrl(p.id))+'"><svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 10-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0022 12z"/></svg></a>'+
+        '<a class="btn ico xx" title="X" target="_blank" rel="noopener" href="'+xUrl(shareMsg(p),listingUrl(p.id))+'"><svg viewBox="0 0 24 24"><path d="M17.5 3h3l-6.6 7.5L21.7 21h-5.9l-4.3-5.6L6.5 21H3.5l7-8L2.5 3h6l3.9 5.2L17.5 3z"/></svg></a>'+
+        '<button class="btn ico ig" title="Instagram" data-i="'+i+'"><svg viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.3 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1 .4 2.2.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c-.1 1.2-.3 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1 .4-2.2.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.3-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9c.1-1.2.3-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2zm0 3.1A6.7 6.7 0 1012 18.7 6.7 6.7 0 0012 5.3zm0 11a4.3 4.3 0 110-8.6 4.3 4.3 0 010 8.6zm6.9-11.3a1.6 1.6 0 11-3.2 0 1.6 1.6 0 013.2 0z"/></svg></button>'+
+        '<button class="btn ico sv" title="Save flyer" data-i="'+i+'"><svg viewBox="0 0 24 24"><path d="M12 3v10m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+
+      '</div>';
+    grid.appendChild(card);
+  });
+}
+
+/* ---------- Flyer image generation (Canvas 2D, live) ---------- */
+function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function fitFont(ctx,text,wght,fam,maxW,start,min){ let s=start; do{ ctx.font=wght+' '+s+'px '+fam; if(ctx.measureText(text).width<=maxW) break; s-=2; }while(s>min); return s; }
+function wrapLines(ctx,text,maxW,maxLines){ const words=String(text).split(/\s+/); const lines=[]; let cur='';
+  for(const w of words){ const t=cur?cur+' '+w:w; if(ctx.measureText(t).width<=maxW){ cur=t; } else { if(cur) lines.push(cur); cur=w; if(lines.length===maxLines-1) break; } }
+  if(cur&&lines.length<maxLines) lines.push(cur);
+  // ellipsis if overflow
+  if(lines.length===maxLines){ let last=lines[maxLines-1]; const rest=words.join(' ');
+    if(ctx.measureText(rest).width>maxW*maxLines){ while(ctx.measureText(last+'…').width>maxW&&last.length>1) last=last.slice(0,-1); lines[maxLines-1]=last+'…'; } }
+  return lines; }
+function loadImg(src){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=src; }); }
+
+async function makeFlyerCanvas(p){
+  const W=1080,H=1350,SCALE=2;
+  const cv=document.createElement('canvas'); cv.width=W*SCALE; cv.height=H*SCALE;
+  const ctx=cv.getContext('2d'); ctx.scale(SCALE,SCALE); ctx.textBaseline='alphabetic';
+  try{ await document.fonts.load("700 56px 'Fraunces'"); await document.fonts.load("600 52px 'Fraunces'");
+    await document.fonts.load("700 23px 'Inter'"); await document.fonts.load("600 15px 'Inter'"); await document.fonts.ready; }catch(e){}
+  const navy='#0f2233',navy2='#1c3a52',bronze='#a9782f',bronze2='#c79a4f',cream='#faf8f4',ink2='#5a6b78';
+  // bg
+  ctx.fillStyle=cream; ctx.fillRect(0,0,W,H);
+  // cover
+  const CH=760;
+  let img=null; if(p.cover){ try{ img=await loadImg(p.cover); }catch(e){} }
+  if(img){ const ir=img.width/img.height, cr=W/CH; let dw,dh,dx,dy;
+    if(ir>cr){ dh=CH; dw=CH*ir; dx=(W-dw)/2; dy=0; } else { dw=W; dh=W/ir; dx=0; dy=(CH-dh)/2; }
+    ctx.drawImage(img,dx,dy,dw,dh);
+  } else { const g=ctx.createLinearGradient(0,0,W,CH); g.addColorStop(0,navy); g.addColorStop(1,navy2); ctx.fillStyle=g; ctx.fillRect(0,0,W,CH); }
+  // shade
+  const sg=ctx.createLinearGradient(0,0,0,CH); sg.addColorStop(0,'rgba(15,34,51,.55)'); sg.addColorStop(.26,'rgba(15,34,51,0)'); sg.addColorStop(.52,'rgba(15,34,51,0)'); sg.addColorStop(1,'rgba(15,34,51,.82)');
+  ctx.fillStyle=sg; ctx.fillRect(0,0,W,CH);
+  // brand chip
+  ctx.strokeStyle=bronze2; ctx.lineWidth=2.5; rr(ctx,40,34,66,66,16); ctx.fillStyle='rgba(15,34,51,.34)'; ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.font="700 38px 'Fraunces'"; ctx.fillText('C',73,88);
+  ctx.textAlign='left'; ctx.font="700 34px 'Fraunces'"; ctx.fillText('CoDev',120,74);
+  ctx.fillStyle=bronze2; ctx.font="700 13px 'Inter'"; ctx.fillText('P R O P E R T Y   C O - D E V E L O P M E N T',121,95);
+  // verified / sold badge
+  const sold=!!p.sold; const bt=sold?'SOLD':'VERIFIED'; ctx.font="700 19px 'Inter'"; const bw=ctx.measureText(bt).width+62;
+  ctx.fillStyle=sold?'rgba(179,64,47,.95)':'rgba(47,125,91,.95)'; rr(ctx,W-40-bw,40,bw,44,22); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.textAlign='left'; ctx.fillText(bt,W-40-bw+42,69);
+  ctx.save(); ctx.translate(W-40-bw+16,62); ctx.strokeStyle='#fff'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(6,0,9,0,7); ctx.stroke();
+  if(!sold){ ctx.beginPath(); ctx.moveTo(2,1); ctx.lineTo(5,4); ctx.lineTo(10,-3); ctx.stroke(); } ctx.restore();
+  // location pill
+  ctx.fillStyle='#fff'; ctx.font="700 27px 'Inter'"; ctx.textAlign='left';
+  const loc=locClean(p.location); ctx.save(); ctx.fillStyle=bronze2;
+  // pin
+  ctx.beginPath(); ctx.arc(52,CH-44,9,Math.PI,0); ctx.lineTo(52,CH-28); ctx.closePath(); ctx.fill(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(52,CH-46,3.4,0,7); ctx.fill(); ctx.restore();
+  ctx.fillStyle='#fff'; ctx.fillText(loc,70,CH-34);
+  // price
+  const pr=priceOf(p);
+  if(pr){ const pv=fmtN(pr); ctx.textAlign='right'; ctx.fillStyle=bronze2; ctx.font="700 16px 'Inter'"; ctx.fillText('F R O M',W-40,CH-78);
+    const ps=fitFont(ctx,pv,'700',"'Fraunces'",560,58,30); ctx.font="700 "+ps+"px 'Fraunces'"; ctx.fillStyle='#fff'; ctx.fillText(pv,W-40,CH-30); }
+  ctx.textAlign='left';
+  // ----- body -----
+  let y=816;
+  ctx.fillStyle=navy; ctx.font="600 50px 'Fraunces'";
+  const tl=wrapLines(ctx,p.title,W-88,2); tl.forEach((ln,i)=>ctx.fillText(ln,44,y+i*56)); y+=56*2+2;
+  // developer
+  ctx.font="500 23px 'Inter'"; ctx.fillStyle=ink2; const by='by '; ctx.fillText(by,44,y);
+  const byw=ctx.measureText(by).width; ctx.fillStyle=bronze; ctx.font="700 23px 'Inter'"; ctx.fillText(p.developer||'CoDev developer',44+byw,y);
+  y+=34;
+  // facts box
+  const facts=[]; if(p.units) facts.push([String(p.units),'UNITS']); if(p.stage) facts.push([p.stage,'STAGE']); const dl=deliv(p); if(dl) facts.push([dl,'DELIVERY']);
+  const fx=44, fw=W-88, fh=104, fy=y; ctx.fillStyle='#fff'; ctx.strokeStyle='#e4e8ec'; ctx.lineWidth=1; rr(ctx,fx,fy,fw,fh,18); ctx.fill(); ctx.stroke();
+  const n=facts.length||1; const cw=fw/n;
+  facts.forEach((f,i)=>{ const cx=fx+cw*i+cw/2; ctx.textAlign='center';
+    let vs=fitFont(ctx,f[0],'700',"'Fraunces'",cw-24,30,16); ctx.font="700 "+vs+"px 'Fraunces'"; ctx.fillStyle=navy; ctx.fillText(f[0],cx,fy+50);
+    ctx.font="700 14px 'Inter'"; ctx.fillStyle=ink2; ctx.fillText(f[1],cx,fy+78);
+    if(i>0){ ctx.strokeStyle='#e4e8ec'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(fx+cw*i,fy+14); ctx.lineTo(fx+cw*i,fy+fh-14); ctx.stroke(); } });
+  ctx.textAlign='left'; y=fy+fh+30;
+  // CTA
+  ctx.fillStyle=bronze; ctx.beginPath(); ctx.arc(51,y-4,7,0,7); ctx.fill();
+  ctx.fillStyle=navy; ctx.font="700 26px 'Inter'"; const cta=ctaFor(p);
+  const cl=wrapLines(ctx,cta,W-110,2); cl.forEach((ln,i)=>ctx.fillText(ln,72,y+3+i*32));
+  // ----- footer -----
+  const FY=1180, FH2=H-FY; ctx.fillStyle=navy; ctx.fillRect(0,FY,W,FH2);
+  ctx.fillStyle='#fff'; ctx.font="600 23px 'Inter'";
+  const ph=PHONES.join('     ·     '); ctx.fillText(ph,44,FY+44);
+  ctx.fillStyle='#e9eef3'; ctx.font="600 22px 'Inter'"; ctx.fillText(EMAIL,44,FY+84);
+  ctx.strokeStyle='rgba(255,255,255,.14)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(44,FY+104); ctx.lineTo(W-44,FY+104); ctx.stroke();
+  ctx.fillStyle=bronze2; ctx.font="700 22px 'Inter'"; ctx.fillText(HANDLE,44,FY+140);
+  ctx.textAlign='right'; ctx.fillStyle='#fff'; ctx.font="700 23px 'Inter'"; ctx.fillText('codevproperty.com',W-44,FY+140); ctx.textAlign='left';
+  return cv;
+}
+const _flyerCache={};
+async function flyerBlob(p){ const cv=await makeFlyerCanvas(p); return new Promise(r=>cv.toBlob(b=>r({blob:b,canvas:cv}),'image/jpeg',0.92)); }
+
+function slug(p){ return (p.title||'codev').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'codev'; }
+async function saveFlyer(p){ toast('Preparing flyer…'); const {blob}=await flyerBlob(p); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='codev-'+slug(p)+'.jpg'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000); toast('Flyer downloaded'); }
+async function nativeShare(p){ try{ const {blob}=await flyerBlob(p);
+    const file=new File([blob],'codev-'+slug(p)+'.jpg',{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],text:shareMsg(p),title:p.title}); return true; }
+    if(navigator.share){ await navigator.share({text:shareMsg(p),url:listingUrl(p.id),title:p.title}); return true; }
+  }catch(e){ if(e&&e.name==='AbortError') return true; } return false; }
+async function shareOrFallback(p){ toast('Preparing flyer…'); const ok=await nativeShare(p);
+  if(!ok){ await saveFlyer(p); try{ await navigator.clipboard.writeText(shareMsg(p)); }catch(e){} toast('Flyer saved + caption copied — attach it in any app'); } }
+async function instagramShare(p){ const ok=await nativeShare(p); if(ok) return;
+  await saveFlyer(p); try{ await navigator.clipboard.writeText(shareMsg(p)); }catch(e){} toast('Flyer saved + caption copied — open Instagram to post'); }
+
+/* ---------- Events ---------- */
+document.getElementById('grid').addEventListener('click',e=>{
+  const shot=e.target.closest('.shot'); const sb=e.target.closest('.shareBtn'); const ig=e.target.closest('.ig'); const sv=e.target.closest('.sv');
+  if(sb){ shareOrFallback(ITEMS[+sb.dataset.i]); }
+  else if(ig){ instagramShare(ITEMS[+ig.dataset.i]); }
+  else if(sv){ saveFlyer(ITEMS[+sv.dataset.i]); }
+  else if(shot){ openLb(+shot.dataset.i); }
+});
+
+const lb=document.getElementById('lb'), lbStage=document.getElementById('lbStage'),
+  lbWa=document.getElementById('lbWa'), lbFb=document.getElementById('lbFb'), lbX=document.getElementById('lbX');
+let cur=0;
+async function openLb(i){ cur=i; const p=ITEMS[i];
+  lbWa.href=waUrl(shareMsg(p)); lbFb.href=fbUrl(listingUrl(p.id)); lbX.href=xUrl(shareMsg(p),listingUrl(p.id));
+  lbStage.innerHTML='<div class="state" style="padding:40px"><div class="spin"></div>Rendering flyer…</div>'; lb.classList.add('open');
+  try{ const cv=await makeFlyerCanvas(p); cv.style.width='100%'; cv.style.height='auto'; lbStage.innerHTML=''; lbStage.appendChild(cv); }
+  catch(e){ lbStage.innerHTML='<div class="state">Could not render this flyer.</div>'; } }
+function closeLb(){ lb.classList.remove('open'); lbStage.innerHTML=''; }
+document.getElementById('lbClose').onclick=closeLb;
+lb.addEventListener('click',e=>{ if(e.target===lb) closeLb(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeLb(); });
+document.getElementById('lbShare').onclick=()=>shareOrFallback(ITEMS[cur]);
+document.getElementById('lbIg').onclick=()=>instagramShare(ITEMS[cur]);
+document.getElementById('lbDl').onclick=()=>saveFlyer(ITEMS[cur]);
+
+/* collection share */
+const collTxt='Verified property developments to co-develop across Nigeria — see the live gallery on CoDev.';
+document.getElementById('shareAllWa').href=waUrl(collTxt+' '+GALLERY);
+document.getElementById('shareAllX').href=xUrl(collTxt,GALLERY);
+document.getElementById('shareAllFb').href=fbUrl(GALLERY);
+document.getElementById('copyAll').onclick=()=>navigator.clipboard.writeText(GALLERY).then(()=>toast('codevproperty.com/gallery copied')).catch(()=>toast('Copy not available'));
+
+/* QR */
+try{ new QRCode(document.getElementById('qr'),{text:GALLERY,width:140,height:140,colorDark:'#0f2233',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); }catch(e){}
+
+load();
+</script>
+</body>
+</html>
