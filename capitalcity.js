@@ -104,9 +104,9 @@ window.CODEV_CC = (function () {
       .cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;align-items:stretch}
       @media(max-width:560px){.cc-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}}
       .cc-card{display:flex;flex-direction:column;height:100%;overflow:hidden;min-width:0}
-      .cc-ph{height:160px;position:relative;display:flex;align-items:flex-end;padding:10px;color:#fff;background:#13283c;overflow:hidden}
-      @media(max-width:560px){.cc-ph{height:120px}}
-      .cc-ph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#13283c}
+      .cc-ph{height:170px;position:relative;display:flex;align-items:flex-end;padding:10px;color:#fff;background:#13283c;overflow:hidden}
+      @media(max-width:560px){.cc-ph{height:140px}}
+      .cc-ph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;z-index:0;background:#13283c}
       .cc-ph:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(15,34,51,.75),rgba(15,34,51,.03))}
       .cc-ph .cc-loc{position:relative;z-index:2;font-size:11.5px;font-weight:700;background:rgba(15,34,51,.55);padding:3px 8px;border-radius:20px;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .cc-ph .cc-mono{position:absolute;right:12px;top:10px;z-index:2;font-size:30px;font-family:'Fraunces',Georgia,serif;opacity:.5;font-weight:700}
@@ -126,11 +126,11 @@ window.CODEV_CC = (function () {
       .cc-strip{background:var(--navy);color:#fff;border-radius:18px;overflow:hidden}
       .cc-heroimg{height:240px;max-width:1180px;margin:12px auto 0;border-radius:16px;background:#13283c;position:relative;display:flex;align-items:flex-end;padding:12px;color:#fff;overflow:hidden}
       @media(max-width:560px){.cc-heroimg{height:180px}}
-      .cc-heroimg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+      .cc-heroimg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;z-index:0}
       .cc-heroimg:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(15,34,51,.7),rgba(15,34,51,.05))}
       /* ---- estate reel ---- */
       .cc-reelwrap{position:relative}
-      .cc-reel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:4px 2px 16px;scrollbar-width:thin;align-items:stretch}
+      .cc-reel{display:flex;gap:16px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 2px 16px;scrollbar-width:thin;align-items:stretch}
       .cc-reel::-webkit-scrollbar{height:8px}.cc-reel::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
       .cc-reel>.cc-card{flex:0 0 clamp(230px,82vw,270px);scroll-snap-align:start}
       @media(min-width:640px){.cc-reel>.cc-card{flex-basis:258px}}
@@ -205,21 +205,25 @@ window.CODEV_CC = (function () {
   }
   // Auto-flow: a continuous, smooth marquee-style scroll (rAF). Arrows fast-track; pauses on
   // hover/touch. rAF + proximity snap = no stepwise jank, consistent on mobile iOS/Android.
-  let _reelRAF = null, _reelPaused = false, _reelResume = null, _reelLast = 0;
-  const REEL_SPEED = 85; // px/second
+  let _reelRAF = null, _reelPaused = false, _reelResume = null, _reelLast = 0, _reelPos = 0;
+  const REEL_SPEED = 90; // px/second
   function reelStep() { const el = document.getElementById('ccReel'); if (!el) return 0; const c = el.querySelector('.cc-card'); return c ? c.getBoundingClientRect().width + 16 : el.clientWidth * 0.8; }
   function reelTick(now) {
     const el = document.getElementById('ccReel');
     if (!el) { _reelRAF = null; return; }                 // left the tab — stop (tab() restarts it)
     const dt = Math.min(0.05, (now - _reelLast) / 1000 || 0); _reelLast = now;
-    if (!_reelPaused && el.scrollWidth > el.clientWidth + 4) {
-      let nx = el.scrollLeft + REEL_SPEED * dt;
-      if (nx >= el.scrollWidth - el.clientWidth - 1) nx = 0;   // loop seamlessly
-      el.scrollLeft = nx;
+    const max = el.scrollWidth - el.clientWidth;
+    if (max > 4) {
+      if (Math.abs(el.scrollLeft - _reelPos) > 2) _reelPos = el.scrollLeft;   // user swiped/scrolled — resync
+      if (!_reelPaused) {
+        _reelPos += REEL_SPEED * dt;
+        if (_reelPos >= max - 0.5) _reelPos = 0;                              // loop
+        el.scrollLeft = _reelPos;                                            // float pos → even, jitter-free motion
+      }
     }
     _reelRAF = requestAnimationFrame(reelTick);
   }
-  function startReelAuto() { if (_reelRAF) cancelAnimationFrame(_reelRAF); _reelLast = performance.now(); _reelRAF = requestAnimationFrame(reelTick); }
+  function startReelAuto() { if (_reelRAF) cancelAnimationFrame(_reelRAF); _reelLast = performance.now(); _reelPos = 0; _reelRAF = requestAnimationFrame(reelTick); }
   function scrollReel(dir) {
     const el = document.getElementById('ccReel'); if (!el) return;
     _reelPaused = true;                                   // let the smooth jump play, then resume
