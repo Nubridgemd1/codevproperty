@@ -626,6 +626,22 @@ window.CODEV = (function () {
         if ('completedAt' in patch) row.completed_at = patch.completedAt;
         return (await sb('/rest/v1/transactions?id=eq.' + id, { method: 'PATCH', body: row, prefer: 'return=representation' })).map(toTx)[0]; },
     },
+    // ---- Capital City Estates (reseller storefront; see CAPITAL-CITY.sql) ----
+    // cc_estates: public read, admin write. cc_reservations: anon insert, admin read
+    // (an email trigger alerts the CoDev team). Falls back to the bundled SEED in
+    // capitalcity.js when the tables aren't installed yet, so the tab always renders.
+    ccEstates: {
+      async listPublic() { try { return await sb('/rest/v1/cc_estates?active=eq.true&order=sort.asc,created_at.asc&select=*', { anon: true }); } catch (e) { return []; } },
+      async listAll() { return sb('/rest/v1/cc_estates?order=sort.asc,created_at.asc&select=*'); },
+      async add(e) { return sb('/rest/v1/cc_estates', { method: 'POST', body: e, prefer: 'return=representation' }); },
+      async update(id, patch) { return sb('/rest/v1/cc_estates?id=eq.' + id, { method: 'PATCH', body: patch, prefer: 'return=representation' }); },
+      async remove(id) { return sb('/rest/v1/cc_estates?id=eq.' + id, { method: 'DELETE' }); },
+    },
+    ccReservations: {
+      async add(r) { return sb('/rest/v1/cc_reservations', { method: 'POST', anon: true, body: r, prefer: 'return=minimal' }); },
+      async listAll() { return sb('/rest/v1/cc_reservations?order=created_at.desc&select=*'); },
+      async setStatus(id, status) { return sb('/rest/v1/cc_reservations?id=eq.' + id, { method: 'PATCH', body: { status }, prefer: 'return=representation' }); },
+    },
   };
 
   // ================= LOCAL FALLBACK MODE (no keys) =================
@@ -765,6 +781,18 @@ window.CODEV = (function () {
       async listMineForProperty(pid) { const s = rd(L.sess, null); return s ? rd(L.tx, []).filter(t => t.propertyId === pid && t.userId === s.id) : []; },
       async create(tx) { const s = rd(L.sess, null); const list = rd(L.tx, []); const rec = { id: uid(), propertyId: tx.propertyId, userId: tx.userId, userEmail: tx.userEmail || '', userName: tx.userName || '', txType: tx.txType, status: 'initiated', amount: (tx.amount === '' || tx.amount == null) ? null : Number(tx.amount), currency: tx.currency || 'NGN', documents: [], fundingEvidence: '', fundingNote: '', completionRef: '', completionNote: '', completedAt: null, createdBy: s && s.id, createdAt: nowISO() }; list.unshift(rec); wr(L.tx, list); return rec; },
       async update(id, patch) { const list = rd(L.tx, []); const i = list.findIndex(t => t.id === id); if (i < 0) return; list[i] = { ...list[i], ...patch, updatedAt: nowISO() }; wr(L.tx, list); return list[i]; },
+    },
+    ccEstates: {
+      async listPublic() { return rd('codev_cc_estates', []).filter(e => e.active !== false); },
+      async listAll() { return rd('codev_cc_estates', []); },
+      async add(e) { const list = rd('codev_cc_estates', []); const r = { id: uid(), created_at: nowISO(), ...e }; list.push(r); wr('codev_cc_estates', list); return r; },
+      async update(id, patch) { const list = rd('codev_cc_estates', []); const i = list.findIndex(x => x.id === id); if (i < 0) return; list[i] = { ...list[i], ...patch }; wr('codev_cc_estates', list); return list[i]; },
+      async remove(id) { wr('codev_cc_estates', rd('codev_cc_estates', []).filter(x => x.id !== id)); },
+    },
+    ccReservations: {
+      async add(r) { const list = rd('codev_cc_res', []); const rec = { id: uid(), created_at: nowISO(), ...r }; list.unshift(rec); wr('codev_cc_res', list); return rec; },
+      async listAll() { return rd('codev_cc_res', []); },
+      async setStatus(id, status) { const list = rd('codev_cc_res', []); const i = list.findIndex(x => x.id === id); if (i < 0) return; list[i].status = status; wr('codev_cc_res', list); return list[i]; },
     },
   };
 

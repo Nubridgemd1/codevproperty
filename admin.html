@@ -62,7 +62,7 @@
 <div class="toast" id="toast"></div>
 <div class="modal-bg" id="modal"><div class="modal wide"><div class="spread" style="margin-bottom:14px"><h3 id="mTitle" style="margin:0">Edit</h3><button class="btn ghost sm" onclick="ADMIN.closeModal()">✕</button></div><div id="mBody"></div></div></div>
 
-<script src="data.js?v=50"></script>
+<script src="data.js?v=51"></script>
 <script>
 (function(){
   const { CFG, auth, db, fmtN, grp, parseN, esc } = window.CODEV;
@@ -154,7 +154,7 @@
   function renderTabs(){ const tabs=[];
     if(isFullAdmin()){ tabs.push(['properties','Developments']); }
     if(canLegal()){ tabs.push(['legal','Legal review']); }
-    if(isFullAdmin()){ tabs.push(['investors','Investors'],['accounts','Accounts'],['orders','Orders'],['reel','Reel photos']); if(can('manage_admins')) tabs.push(['admins','Admins &amp; roles']); }
+    if(isFullAdmin()){ tabs.push(['investors','Investors'],['accounts','Accounts'],['orders','Orders'],['capitalcity','Capital City'],['reel','Reel photos']); if(can('manage_admins')) tabs.push(['admins','Admins &amp; roles']); }
     if(can('verify_accounts')) tabs.push(['applications','Applications']);
     if(!tabs.length) tabs.push(['legal','Legal review']);
     if(!tabs.some(x=>x[0]===curTab)) curTab=tabs[0][0];
@@ -163,6 +163,7 @@
     if(t==='investors'){ $('#panel').innerHTML='<div class="card pad muted">Loading investor pipeline…</div>'; loadInvestors(); return; }
     if(t==='applications'){ $('#panel').innerHTML='<div class="card pad muted">Loading applications…</div>'; loadApplications(); return; }
     if(t==='orders'){ $('#panel').innerHTML='<div class="card pad muted">Loading orders…</div>'; loadOrders(); return; }
+    if(t==='capitalcity'){ $('#panel').innerHTML='<div class="card pad muted">Loading Capital City…</div>'; loadCapitalCity(); return; }
     if(t==='reel'){ $('#panel').innerHTML='<div class="card pad muted">Loading reel photos…</div>'; loadReel(); return; }
     if(t==='legal'){ loadLegal(); return; }
     $('#panel').innerHTML = t==='admins'?adminsPanel():(t==='accounts'?accountsPanel():propertiesPanel()); }
@@ -888,6 +889,58 @@
   function orderFilter(k){ ORDFILTER=k; $('#panel').innerHTML=ordersPanel(); }
   async function orderStatus(id,s){ try{ await db.orders.setStatus(id,s); const o=ORDERS.find(x=>x.id===id); if(o)o.status=s; $('#panel').innerHTML=ordersPanel(); toast('Order updated'); }catch(e){ toast((e&&e.message)||'Could not update order'); } }
 
+  // ---------- CAPITAL CITY ESTATES (reseller storefront + reservations) ----------
+  let CCRES=[], CCEST=[], CCRESFILTER='all';
+  const CCSTAT={ new:['New','pending'], contacted:['Contacted','pending'], reserved:['Reserved','pending'], paid:['Paid','verified'], allocated:['Allocated','verified'], cancelled:['Cancelled','rejected'] };
+  const ccLabel=(s)=>(CCSTAT[s]||[s||'—','role'])[0]; const ccCls=(s)=>(CCSTAT[s]||['','role'])[1];
+  async function loadCapitalCity(){
+    const setupHint='<div class="card pad"><b>Capital City needs a one-time backend setup.</b><p class="small muted" style="margin:8px 0 0">Run <code>CAPITAL-CITY.sql</code> in the Supabase SQL editor, then reload this page. Until then, the public estates tab still shows the built-in estates, and reservations are acknowledged to buyers but not stored here.</p></div>';
+    try{ CCRES=await db.ccReservations.listAll(); }
+    catch(e){ if(/cc_reservations|cc_estates|relation|does not exist|not found|42P01|schema cache|\(40[0-4]\)|permission/i.test((e&&e.message)||'')){ $('#panel').innerHTML=setupHint; return; } CCRES=[]; }
+    try{ CCEST=await db.ccEstates.listAll(); }catch(e){ CCEST=[]; }
+    $('#panel').innerHTML=capitalCityPanel();
+  }
+  function capitalCityPanel(){
+    const paid=CCRES.filter(r=>['paid','allocated'].includes(r.status)).length;
+    const mx=[['Reservations',CCRES.length],['New / awaiting',CCRES.filter(r=>r.status==='new').length],['Paid / allocated',paid],['Live estates',CCEST.filter(e=>e.active!==false).length]];
+    const fbtn=(k,l)=>`<button class="tab ${CCRESFILTER===k?'active':''}" onclick="ADMIN.ccResFilter('${k}')">${l}</button>`;
+    const list=CCRESFILTER==='all'?CCRES:CCRES.filter(r=>r.status===CCRESFILTER);
+    const rows=list.map(r=>{
+      const sel=`<select onchange="ADMIN.ccResStatus('${r.id}',this.value)">${['new','contacted','reserved','paid','allocated','cancelled'].map(s=>`<option ${s===(r.status||'new')?'selected':''}>${s}</option>`).join('')}</select>`;
+      return `<tr>
+        <td class="tiny muted">${esc(r.ref||'')}<div>${esc(String(r.created_at||'').slice(0,10))}</div></td>
+        <td><b>${esc(r.estate_name||'—')}</b><div class="tiny muted">${esc(r.plot_size||'')}${r.plan_term?' · '+esc(r.plan_term):''}</div></td>
+        <td class="tiny">${esc(r.buyer_name||'—')}<div class="muted">${esc(r.email||'')}${r.phone?' · '+esc(r.phone):''}</div>${r.note?`<div class="muted" style="margin-top:3px">“${esc(r.note)}”</div>`:''}</td>
+        <td style="text-align:right"><b>${fmtN(r.deposit_amount||0)}</b><div class="tiny muted">deposit · land ${fmtN(r.plan_price||0)}</div></td>
+        <td><span class="badge ${ccCls(r.status)}">${esc(ccLabel(r.status))}</span></td>
+        <td style="min-width:120px">${sel}</td></tr>`;
+    }).join('');
+    const estRows=CCEST.map(e=>{
+      const lo=Array.isArray(e.plans)?Math.min.apply(null,e.plans.map(p=>Number(p.price)||Infinity)):0;
+      const dep=lo&&isFinite(lo)?Math.round(lo*((e.deposit_pct||30)/100)):0;
+      return `<tr>
+        <td><b>${esc(e.name||'')}</b><div class="tiny muted">${esc(e.location||'')} · ${esc(e.plot_sizes||'')}</div></td>
+        <td class="tiny">${esc(e.state||'—')}</td>
+        <td style="text-align:right">${dep?fmtN(dep):'—'}<div class="tiny muted">deposit from</div></td>
+        <td><label class="tiny" style="display:block"><input type="checkbox" ${e.active!==false?'checked':''} onchange="ADMIN.ccEstToggle('${e.id}','active',this.checked)"> Live</label>
+            <label class="tiny" style="display:block"><input type="checkbox" ${e.featured?'checked':''} onchange="ADMIN.ccEstToggle('${e.id}','featured',this.checked)"> Featured</label></td>
+        <td><button class="btn ghost sm" onclick="ADMIN.ccEstDel('${e.id}','${esc((e.name||'').replace(/'/g,''))}')">Delete</button></td></tr>`;
+    }).join('');
+    return `<div class="card pad" style="margin-bottom:16px"><div class="grid g4">${mx.map(m=>`<div class="stat"><div class="n">${m[1]}</div><div class="l">${m[0]}</div></div>`).join('')}</div>
+      <p class="tiny muted" style="margin:12px 0 0">CoDev is the reseller of record for <b>Capital City Development Ltd</b>. Buyers reserve on the <b>Capital City Estates</b> tab; confirm each plot with Capital City, then advance the reservation status here. Payment (Phase 3) is added once a Paystack key is live.</p></div>
+      <h3 style="margin:0 0 8px;font-size:17px">Reservations</h3>
+      <div class="tabs" style="margin-bottom:12px">${fbtn('all','All')}${fbtn('new','New')}${fbtn('contacted','Contacted')}${fbtn('reserved','Reserved')}${fbtn('paid','Paid')}${fbtn('allocated','Allocated')}${fbtn('cancelled','Cancelled')}</div>
+      <div class="card" style="overflow-x:auto;margin-bottom:22px"><table class="rtable"><thead><tr><th>Ref / date</th><th>Estate</th><th>Buyer</th><th style="text-align:right">Deposit</th><th>Status</th><th>Set status</th></tr></thead>
+      <tbody>${rows||`<tr><td colspan="6" class="muted tiny" style="padding:16px">No reservations yet. They appear here when a buyer reserves on the Capital City Estates tab.</td></tr>`}</tbody></table></div>
+      <h3 style="margin:0 0 8px;font-size:17px">Estates (${CCEST.length})</h3>
+      <div class="card" style="overflow-x:auto"><table class="rtable"><thead><tr><th>Estate</th><th>State</th><th style="text-align:right">Deposit from</th><th>Visibility</th><th></th></tr></thead>
+      <tbody>${estRows||`<tr><td colspan="5" class="muted tiny" style="padding:16px">No estates loaded. Run <code>CAPITAL-CITY.sql</code> to seed the estates, then reload.</td></tr>`}</tbody></table></div>`;
+  }
+  function ccResFilter(k){ CCRESFILTER=k; $('#panel').innerHTML=capitalCityPanel(); }
+  async function ccResStatus(id,s){ try{ await db.ccReservations.setStatus(id,s); const r=CCRES.find(x=>x.id===id); if(r)r.status=s; $('#panel').innerHTML=capitalCityPanel(); toast('Reservation updated'); }catch(e){ toast((e&&e.message)||'Could not update'); } }
+  async function ccEstToggle(id,field,val){ try{ await db.ccEstates.update(id,{[field]:val}); const e=CCEST.find(x=>x.id===id); if(e)e[field]=val; toast('Estate updated'); }catch(e){ toast((e&&e.message)||'Could not update'); } }
+  async function ccEstDel(id,name){ if(!confirm('Remove "'+name+'" from the Capital City estates? This only removes it from CoDev.')) return; try{ await db.ccEstates.remove(id); CCEST=CCEST.filter(x=>x.id!==id); $('#panel').innerHTML=capitalCityPanel(); toast('Estate removed'); }catch(e){ toast((e&&e.message)||'Could not remove'); } }
+
   // ---------- REEL PHOTOS (admin-curated landing reel) ----------
   let REELP=[];
   async function loadReel(){
@@ -915,7 +968,8 @@
 
   window.ADMIN={login,lock,tab,setStatus,setSold,copyRef,copyLink,orderFilter,orderStatus,addReelPhoto,delReelPhoto,onTypeChange,addItem,delItem,itemSet,itemSize,reviewDoc,uploadDoc,revokeAccess,reinstateAccess,dealLog,openQueries,postCounselQuery,resolveQuery,openReport,issueReport,openTx,createTx,setTxStatus,txAttach,completeTx,txSetUnit,txAddPay,txPaySet,txDelPay,admAccess,delProp,editProp,saveProp,newProp,createProp,itemCoords,reviewQ,saveQ,saveFx,addMs,delMs,msSet,addPay,delPay,paySet,addPhotos,delImg,makeCover,addAcc,saveAcc,editAcctEmail,saveAcctEmail,setRole,toggleStatus,setAcctStatus,delAcc,viewDev,openDevFile,openDevExtra,editDev,saveDev,devDoc,devDocView,devDocClear,devExtraAdd,devExtraDel,devExtraFile,devExtraView,closeModal,forgot,backToLogin,forgotSend,forgotReset,
     addAdmin,admTab,saveAdmin,editRights,saveRights,revokeAdmin,applyPreset,filterProps,
-    loadApplications,reviewEoi,eoiFilter,saveEoi,copyInvite};
+    loadApplications,reviewEoi,eoiFilter,saveEoi,copyInvite,
+    loadCapitalCity,ccResFilter,ccResStatus,ccEstToggle,ccEstDel};
 
   // Session timeout in the admin console → message, then back to the sign-in gate.
   window.addEventListener('codev:session-expired', () => { try{ toast('Your session timed out — please sign in again.'); }catch(e){} setTimeout(()=>location.reload(), 1300); });

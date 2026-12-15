@@ -225,7 +225,7 @@ function ctaFor(p){ if(p.sold) return 'View this development on CoDev.';
   if(/Land|Commencement/i.test(p.stage||'')) return 'Secure your plot early — enquire today.';
   return 'Co-develop verified property — enquire today.'; }
 function listingUrl(id){ return SITE+'/#/opp/'+id; }
-function shareMsg(p){ const pr=priceOf(p); return p.title+' — '+locClean(p.location)+(pr?' · from '+fmtN(pr):'')+'. Verified co-development on CoDev. '+listingUrl(p.id); }
+function shareMsg(p){ const pr=priceOf(p); return p.title+' — '+locClean(p.location)+(pr?' · initial deposit '+fmtN(pr):'')+'. Verified co-development on CoDev. '+listingUrl(p.id); }
 function waUrl(t){ return 'https://wa.me/?text='+encodeURIComponent(t); }
 function xUrl(t,u){ return 'https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(u||listingUrl); }
 function fbUrl(u){ return 'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u); }
@@ -263,10 +263,10 @@ function render(){
         '<div class="sh"></div>'+
         '<div class="chip"><div class="m">C</div><b>CoDev</b></div>'+badge+
         '<div class="ov"><div class="loc"><svg viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1112 6a2.5 2.5 0 010 5.5z"/></svg>'+esc(locClean(p.location))+'</div>'+
-          (pr?'<div class="pr"><div class="f">From</div><div class="v">'+esc(fmtN(pr))+'</div></div>':'')+'</div>'+
+          (pr?'<div class="pr"><div class="f">Initial deposit</div><div class="v">'+esc(fmtN(pr))+'</div></div>':'')+'</div>'+
       '</div>'+
       '<div class="meta"><h3>'+esc(p.title)+'</h3>'+
-        '<div class="sub"><span>'+esc(locClean(p.location))+'</span>'+(pr?'<span class="pr">from '+esc(fmtN(pr))+'</span>':'')+'</div>'+
+        '<div class="sub"><span>'+esc(locClean(p.location))+'</span>'+(pr?'<span class="pr">deposit '+esc(fmtN(pr))+'</span>':'')+'</div>'+
         '<div class="dev">by '+esc(p.developer||'CoDev developer')+'</div></div>'+
       '<div class="cactions">'+
         '<button class="btn primary shareBtn" data-i="'+i+'"><svg viewBox="0 0 24 24"><path d="M18 8a3 3 0 10-2.82-4H15a3 3 0 00.1 1.3L8.9 8.6a3 3 0 100 6.8l6.2 3.3a3 3 0 10.9-1.82l-6.2-3.3a3 3 0 000-1.36l6.2-3.3c.53.56 1.28.92 2.1.92z"/></svg>Share</button>'+
@@ -330,7 +330,7 @@ async function makeFlyerCanvas(p){
   ctx.fillStyle='#fff'; ctx.fillText(loc,70,CH-34);
   // price
   const pr=priceOf(p);
-  if(pr){ const pv=fmtN(pr); ctx.textAlign='right'; ctx.fillStyle=bronze2; ctx.font="700 16px 'Inter'"; ctx.fillText('F R O M',W-40,CH-78);
+  if(pr){ const pv=fmtN(pr); ctx.textAlign='right'; ctx.fillStyle=bronze2; ctx.font="700 16px 'Inter'"; ctx.fillText('I N I T I A L   D E P O S I T',W-40,CH-78);
     const ps=fitFont(ctx,pv,'700',"'Fraunces'",560,58,30); ctx.font="700 "+ps+"px 'Fraunces'"; ctx.fillStyle='#fff'; ctx.fillText(pv,W-40,CH-30); }
   ctx.textAlign='left';
   // ----- body -----

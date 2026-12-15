@@ -321,6 +321,7 @@
         <p class="muted" style="margin:0">Every opportunity is verified and approved before it reaches the marketplace — trust before conversion.</p></div>
         <div class="grid g3" id="homeFeatured">${homeSkeleton()}</div>
         <div class="center" style="margin-top:24px"><a class="btn" href="#/opportunities">View all opportunities →</a></div></section>
+      <div id="ccHomeStrip"></div>
       ${modelSection()}${trustSection()}${partnersSection()}${ctaSection()}`; },
     opportunities(opps) { _opps = opps; return sec('All opportunities', 'Every listing here has been verified by our admin team. Filter by location or search as new developments are listed.', `${oppFilterBar(opps)}<div id="oppGrid">${oppGridHtml(opps)}</div>`); },
     opp(p, dstat) { if (!p) return sec('Not available', '', empty('This development is not available.'));
@@ -666,18 +667,24 @@
       img.crossOrigin = 'anonymous'; img.src = m[1];
     });
   }
-  function oppFilterBar(list) { const locs = oppLocations(list); const n = (list || []).length;
+  // All distinct property types across a listing (items-aware, with legacy single-field fallback).
+  function listingTypes(p) { const t = new Set(); (p.items || []).forEach(it => { if (it && it.type) t.add(it.type); }); if (p.propertyType) t.add(p.propertyType); return Array.from(t); }
+  function oppTypes(list) { const s = new Set(); (list || []).forEach(p => listingTypes(p).forEach(t => s.add(t))); return Array.from(s).sort(); }
+  function oppFilterBar(list) { const locs = oppLocations(list); const types = oppTypes(list); const n = (list || []).length;
     return `<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px">
-      <div class="field" style="margin:0;min-width:210px"><select id="oppLoc" onchange="CODEVAPP.filterOpps()" aria-label="Filter by location"><option value="">📍 All locations</option>${locs.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select></div>
-      <div class="field" style="margin:0;flex:1;min-width:220px"><input id="oppSearch" type="search" placeholder="Search developments, developer or location…" oninput="CODEVAPP.filterOpps()" aria-label="Search developments"></div>
+      <div class="field" style="margin:0;min-width:200px"><select id="oppLoc" onchange="CODEVAPP.filterOpps()" aria-label="Filter by location"><option value="">📍 All locations</option>${locs.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select></div>
+      <div class="field" style="margin:0;min-width:200px"><select id="oppType" onchange="CODEVAPP.filterOpps()" aria-label="Filter by property type"><option value="">🏠 All property types</option>${types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select></div>
+      <div class="field" style="margin:0;flex:1;min-width:200px"><input id="oppSearch" type="search" placeholder="Search developments, developer, type or location…" oninput="CODEVAPP.filterOpps()" aria-label="Search developments"></div>
       <span id="oppCount" class="small muted">${n} development${n === 1 ? '' : 's'}</span>
     </div>`; }
   function filterOpps() {
     const loc = (document.getElementById('oppLoc') || {}).value || '';
+    const type = (document.getElementById('oppType') || {}).value || '';
     const q = ((document.getElementById('oppSearch') || {}).value || '').trim().toLowerCase();
     let list = _opps || [];
     if (loc) list = list.filter(p => (p.location || '').trim() === loc);
-    if (q) list = list.filter(p => [p.title, p.developer, p.location, p.summary, p.stage].some(x => (x || '').toLowerCase().includes(q)));
+    if (type) list = list.filter(p => listingTypes(p).indexOf(type) >= 0);
+    if (q) list = list.filter(p => [p.title, p.developer, p.location, p.summary, p.stage].concat(listingTypes(p)).some(x => (x || '').toLowerCase().includes(q)));
     const g = document.getElementById('oppGrid'); if (g) g.innerHTML = oppGridHtml(list);
     const c = document.getElementById('oppCount'); if (c) c.textContent = `${list.length} of ${(_opps || []).length} development${(_opps || []).length === 1 ? '' : 's'}`;
     adaptCovers();
@@ -1076,6 +1083,7 @@
   }
   function renderHome(activate, prefillEmail) {
     app.innerHTML = V.home(); window.scrollTo(0, 0);
+    if (window.CODEV_CC) window.CODEV_CC.injectHomeStrip();
     if (activate && !me()) openAuth('signup', null, prefillEmail);
     db.properties.listPublic().then(async (opps) => {
       let devs = '—', inv = '—';
@@ -1121,6 +1129,8 @@
       else if (path === 'developer') { try { await auth.refreshProfile(); } catch {} app.innerHTML = V.developer(u, await db.properties.listMine()); }
       else if (path === 'account') app.innerHTML = V.account(u, await db.properties.listMine());
       else if (path === 'deals') { const p = arg ? await db.properties.byId(arg) : null; let txs = []; if (p) { try { txs = await db.transactions.listForProperty(p.id); } catch {} } app.innerHTML = V.deals(u, p, txs); }
+      else if (path === 'estates' && window.CODEV_CC) { app.innerHTML = await window.CODEV_CC.tab(); }
+      else if (path === 'estate' && window.CODEV_CC) { app.innerHTML = await window.CODEV_CC.detail(arg ? decodeURIComponent(arg) : ''); }
       else { renderHome(false); return; }
     } catch (err) { app.innerHTML = sec('Something went wrong', err.message || 'Please try again.', ''); }
     adaptCovers();
