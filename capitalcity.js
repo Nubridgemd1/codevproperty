@@ -76,6 +76,8 @@ window.CODEV_CC = (function () {
       landmarks: 'Near Ibadan LG Properties Company, Ilu Tuntun business district & Ijaye Market',
       plans: [ { size: '300 SQM', term: '3 Months', price: 2300000 }, { size: '300 SQM', term: '6 Months', price: 2500000 }, { size: '300 SQM', term: '12 Months', price: 2900000 }, { size: '500 SQM', term: '3 Months', price: 3800000 }, { size: '500 SQM', term: '6 Months', price: 4100000 }, { size: '500 SQM', term: '12 Months', price: 4500000 } ] },
   ];
+  // Default scene cover per seeded estate (admin can replace it per estate via image_url).
+  SEED.forEach(e => { if (!e.image) e.image = '/estates/' + e.slug + '.png'; });
 
   // ---------- helpers ----------
   const slugify = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -87,11 +89,16 @@ window.CODEV_CC = (function () {
     return { slug: e.slug || slugify(e.name), name: e.name, state: e.state || '', location: e.location || '',
       plotSizes: e.plot_sizes || '', depositPct: (e.deposit_pct != null ? e.deposit_pct : DEFAULT_DEPOSIT_PCT),
       featured: !!e.featured, title: e.title || '', desc: e.description || e.desc || '', landmarks: e.landmarks || '',
+      image: e.image_url || e.image || '',
       developer: e.developer || DEFAULT_DEVELOPER, plans };
   }
   const minPrice = (e) => { const ns = (e.plans || []).map(p => Number(p.price)).filter(n => n > 0); return ns.length ? Math.min.apply(null, ns) : 0; };
   const depositOf = (e) => Math.round(minPrice(e) * ((e.depositPct || DEFAULT_DEPOSIT_PCT) / 100));
   const developerOf = (e) => e.developer || DEFAULT_DEVELOPER;
+
+  // Seeded slugs have a default scene cover shipped in the repo, so their photo
+  // shows even if the DB row has no image_url yet (admin uploads still override).
+  const DEFAULT_SLUGS = new Set(SEED.map(e => e.slug));
 
   // ---------- data (Supabase, with seed fallback) ----------
   let _cache = null;
@@ -100,6 +107,7 @@ window.CODEV_CC = (function () {
     let rows = [];
     try { rows = (await db.ccEstates.listPublic()) || []; } catch (e) { rows = []; }
     const list = rows.length ? rows.map(normalize).filter(Boolean) : SEED.slice();
+    list.forEach(e => { if (!e.image && DEFAULT_SLUGS.has(e.slug)) e.image = '/estates/' + e.slug + '.png'; });
     _cache = list; return list;
   }
   function invalidate() { _cache = null; }
@@ -145,12 +153,16 @@ window.CODEV_CC = (function () {
     const a = 200 + (h % 40), b = (a + 40) % 360;
     return `background:linear-gradient(135deg,hsl(${a},34%,24%),hsl(${b},40%,38%))`;
   }
+  // Use the estate's photo when set (admin-published or default scene); else the gradient.
+  function phStyle(e) {
+    return e.image ? `background-image:url('${String(e.image).replace(/'/g, "%27")}');background-size:cover;background-position:center` : phBg(e);
+  }
 
   // ---------- cards / grid ----------
   function card(e) {
     const dep = depositOf(e), lo = minPrice(e);
     return `<div class="card cc-card">
-      <div class="cc-ph" style="${phBg(e)}"><span class="cc-mono">${esc((e.name || 'C').trim().charAt(0))}</span><span class="cc-loc">📍 ${esc(e.location)}</span></div>
+      <div class="cc-ph" style="${phStyle(e)}">${e.image ? '' : `<span class="cc-mono">${esc((e.name || 'C').trim().charAt(0))}</span>`}<span class="cc-loc">📍 ${esc(e.location)}</span></div>
       <div class="cc-body">
         <div class="cc-chip" style="color:var(--bronze);margin-bottom:5px">${esc(developerOf(e))}</div>
         <h3 class="cc-title">${esc(e.name)}</h3>
@@ -184,8 +196,8 @@ window.CODEV_CC = (function () {
       states.map(s => `<button class="cc-fbtn ${_filter === s ? 'on' : ''}" onclick="CODEVCC.filter('${esc(s)}')">${esc(s)}</button>`).join('') + `</div>`;
     return `<section class="cc-hero"><div class="cc-wrap" style="padding:46px 22px 40px">
         <div class="cc-chip">In partnership with Capital City Development Ltd</div>
-        <h1 style="font-family:'Fraunces',serif;font-size:clamp(26px,4vw,40px);line-height:1.1;margin:10px 0 10px">Capital City Estates</h1>
-        <p class="muted" style="color:#c6d2de;max-width:62ch;margin:0 0 6px">Verified land estates across Nigeria — reserve your plot entirely on CoDev. Every reservation starts and completes here; Capital City allocates your plot and issues your title documents.</p>
+        <h1 style="font-family:'Fraunces',serif;font-size:clamp(26px,4vw,40px);line-height:1.1;margin:10px 0 10px;color:#fff">Capital City Estates</h1>
+        <p class="muted" style="color:#d4dde6;max-width:62ch;margin:0 0 6px">Verified land estates across Nigeria — reserve your plot entirely on CoDev. Every reservation starts and completes here; Capital City allocates your plot and issues your title documents.</p>
         <div class="tiny" style="color:#9fb0c0;margin-top:10px">Indicative pricing — confirmed at reservation. Initial deposit is the standard 30% to reserve; balance on your chosen plan.</div>
       </div></section>
       <section class="cc-wrap" style="padding:28px 22px 50px">
@@ -217,11 +229,11 @@ window.CODEV_CC = (function () {
         <tbody>${rows.map(p => `<tr><td>${esc(p.term)}</td><td class="p">${fmtN(p.price)}</td><td class="p" style="color:var(--navy)">${fmtN(Math.round(Number(p.price) * 0.3))}</td></tr>`).join('')}</tbody></table></div>`;
     }).join('');
     return `<section class="cc-hero"><div class="cc-wrap" style="padding:20px 22px 0"><a class="small" style="color:#c6d2de" href="#/estates">← All Capital City estates</a></div>
-      <div class="cc-ph" style="${phBg(e)};height:230px;max-width:1140px;margin:12px auto 0;border-radius:16px"><span class="cc-mono" style="font-size:60px">${esc((e.name || 'C').trim().charAt(0))}</span><span class="cc-loc">📍 ${esc(e.location)}</span></div>
+      <div class="cc-ph" style="${phStyle(e)};height:230px;max-width:1140px;margin:12px auto 0;border-radius:16px">${e.image ? '' : `<span class="cc-mono" style="font-size:60px">${esc((e.name || 'C').trim().charAt(0))}</span>`}<span class="cc-loc">📍 ${esc(e.location)}</span></div>
       <div class="cc-wrap" style="padding:18px 22px 36px">
         <div class="cc-chip">${esc(developerOf(e))}</div>
-        <h1 style="font-family:'Fraunces',serif;font-size:clamp(24px,3.4vw,36px);margin:8px 0 6px">${esc(e.name)}</h1>
-        <p class="muted" style="color:#c6d2de;max-width:70ch;margin:0">${esc(e.desc)}</p>
+        <h1 style="font-family:'Fraunces',serif;font-size:clamp(24px,3.4vw,36px);margin:8px 0 6px;color:#fff">${esc(e.name)}</h1>
+        <p class="muted" style="color:#d4dde6;max-width:70ch;margin:0">${esc(e.desc)}</p>
       </div></section>
       <section class="cc-wrap" style="padding:26px 22px 60px">
         <div class="grid g2" style="gap:24px;align-items:start">

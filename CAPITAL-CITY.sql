@@ -28,12 +28,16 @@ create table if not exists public.cc_estates (
   title       text,                            -- title docs, '·'-separated
   description text,
   landmarks   text,
+  image_url   text,                            -- estate cover (scene path or admin-uploaded data URL)
   plans       jsonb not null default '[]'::jsonb,  -- [{size,term,price}]
   featured    boolean not null default false,
   active      boolean not null default true,
   sort        int not null default 100,
   created_at  timestamptz not null default now()
 );
+
+-- Add the cover column on installs created before photos were supported.
+alter table public.cc_estates add column if not exists image_url text;
 
 alter table public.cc_estates enable row level security;
 
@@ -200,6 +204,15 @@ insert into public.cc_estates (slug,name,state,location,plot_sizes,deposit_pct,t
  'Near Ibadan LG Properties Company, Ilu Tuntun business district & Ijaye Market',false,8,
  '[{"size":"300 SQM","term":"3 Months","price":2300000},{"size":"300 SQM","term":"6 Months","price":2500000},{"size":"300 SQM","term":"12 Months","price":2900000},{"size":"500 SQM","term":"3 Months","price":3800000},{"size":"500 SQM","term":"6 Months","price":4100000},{"size":"500 SQM","term":"12 Months","price":4500000}]'::jsonb)
 on conflict (slug) do nothing;
+
+-- Give the 8 seeded estates their default scene cover (only where the admin has
+-- not already uploaded a photo). The files live at /estates/<slug>.png in the
+-- CoDev repo and render on the storefront and the gallery flyer.
+update public.cc_estates set image_url = '/estates/' || slug || '.png'
+where (image_url is null or image_url = '')
+  and slug in ('newtown-luxury-estate','crystal-city-asaba','mega-gardens-owerri',
+    'capitalcity-farm-resort','ivy-estate-phase-2-asaba','crystal-city-lite-apo-abuja',
+    'crystal-city-land-of-honey-apo-abuja','citadel-estate-ijaye-ibadan');
 
 -- Done. The "Capital City Estates" tab now serves these estates from the DB
 -- (admin-editable), and reservations submitted on an estate page email

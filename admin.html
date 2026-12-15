@@ -918,10 +918,14 @@
     const estRows=CCEST.map(e=>{
       const lo=Array.isArray(e.plans)?Math.min.apply(null,e.plans.map(p=>Number(p.price)||Infinity)):0;
       const dep=lo&&isFinite(lo)?Math.round(lo*((e.deposit_pct||30)/100)):0;
+      const thumb=e.image_url?`<img src="${esc(e.image_url)}" alt="" style="width:76px;height:50px;object-fit:cover;border-radius:7px;display:block">`:`<div style="width:76px;height:50px;border-radius:7px;background:linear-gradient(135deg,#0f2233,#1c3a52);display:flex;align-items:center;justify-content:center;color:#7f93a4;font-size:10px">scene</div>`;
       return `<tr>
         <td><b>${esc(e.name||'')}</b><div class="tiny muted">${esc(e.location||'')} · ${esc(e.plot_sizes||'')}</div></td>
         <td class="tiny">${esc(e.state||'—')}</td>
         <td style="text-align:right">${dep?fmtN(dep):'—'}<div class="tiny muted">deposit from</div></td>
+        <td>${thumb}
+            <label class="btn ghost sm" style="margin-top:5px;display:inline-block;cursor:pointer">Upload photo<input type="file" accept="image/*,.heic,.heif" hidden onchange="ADMIN.ccEstPhoto('${e.id}',this)"></label>
+            ${e.image_url?`<button class="btn ghost sm" style="margin-top:5px" onclick="ADMIN.ccEstPhotoClear('${e.id}')">Reset</button>`:''}</td>
         <td><label class="tiny" style="display:block"><input type="checkbox" ${e.active!==false?'checked':''} onchange="ADMIN.ccEstToggle('${e.id}','active',this.checked)"> Live</label>
             <label class="tiny" style="display:block"><input type="checkbox" ${e.featured?'checked':''} onchange="ADMIN.ccEstToggle('${e.id}','featured',this.checked)"> Featured</label></td>
         <td><button class="btn ghost sm" onclick="ADMIN.ccEstDel('${e.id}','${esc((e.name||'').replace(/'/g,''))}')">Delete</button></td></tr>`;
@@ -933,13 +937,21 @@
       <div class="card" style="overflow-x:auto;margin-bottom:22px"><table class="rtable"><thead><tr><th>Ref / date</th><th>Estate</th><th>Buyer</th><th style="text-align:right">Deposit</th><th>Status</th><th>Set status</th></tr></thead>
       <tbody>${rows||`<tr><td colspan="6" class="muted tiny" style="padding:16px">No reservations yet. They appear here when a buyer reserves on the Capital City Estates tab.</td></tr>`}</tbody></table></div>
       <h3 style="margin:0 0 8px;font-size:17px">Estates (${CCEST.length})</h3>
-      <div class="card" style="overflow-x:auto"><table class="rtable"><thead><tr><th>Estate</th><th>State</th><th style="text-align:right">Deposit from</th><th>Visibility</th><th></th></tr></thead>
-      <tbody>${estRows||`<tr><td colspan="5" class="muted tiny" style="padding:16px">No estates loaded. Run <code>CAPITAL-CITY.sql</code> to seed the estates, then reload.</td></tr>`}</tbody></table></div>`;
+      <p class="tiny muted" style="margin:0 0 8px">Upload a photo for any estate to publish it live on the <b>Capital City Estates</b> tab and its gallery flyer. Reset reverts to the default scene cover.</p>
+      <div class="card" style="overflow-x:auto"><table class="rtable"><thead><tr><th>Estate</th><th>State</th><th style="text-align:right">Deposit from</th><th>Photo</th><th>Visibility</th><th></th></tr></thead>
+      <tbody>${estRows||`<tr><td colspan="6" class="muted tiny" style="padding:16px">No estates loaded. Run <code>CAPITAL-CITY.sql</code> to seed the estates, then reload.</td></tr>`}</tbody></table></div>`;
   }
   function ccResFilter(k){ CCRESFILTER=k; $('#panel').innerHTML=capitalCityPanel(); }
   async function ccResStatus(id,s){ try{ await db.ccReservations.setStatus(id,s); const r=CCRES.find(x=>x.id===id); if(r)r.status=s; $('#panel').innerHTML=capitalCityPanel(); toast('Reservation updated'); }catch(e){ toast((e&&e.message)||'Could not update'); } }
   async function ccEstToggle(id,field,val){ try{ await db.ccEstates.update(id,{[field]:val}); const e=CCEST.find(x=>x.id===id); if(e)e[field]=val; toast('Estate updated'); }catch(e){ toast((e&&e.message)||'Could not update'); } }
   async function ccEstDel(id,name){ if(!confirm('Remove "'+name+'" from the Capital City estates? This only removes it from CoDev.')) return; try{ await db.ccEstates.remove(id); CCEST=CCEST.filter(x=>x.id!==id); $('#panel').innerHTML=capitalCityPanel(); toast('Estate removed'); }catch(e){ toast((e&&e.message)||'Could not remove'); } }
+  async function ccEstPhoto(id,input){ const f=(input.files||[])[0]; input.value=''; if(!f) return; toast('Uploading photo…');
+    const d=await compressImg(f,1500,0.74); if(!d){ toast('Could not read that image'); return; }
+    try{ await db.ccEstates.update(id,{image_url:d}); const e=CCEST.find(x=>x.id===id); if(e)e.image_url=d; $('#panel').innerHTML=capitalCityPanel(); toast('Photo published to the live site'); }
+    catch(e){ toast((e&&e.message)||'Upload failed'); } }
+  async function ccEstPhotoClear(id){ if(!confirm('Reset this estate to the default scene cover?')) return;
+    try{ await db.ccEstates.update(id,{image_url:null}); const e=CCEST.find(x=>x.id===id); if(e)e.image_url=null; $('#panel').innerHTML=capitalCityPanel(); toast('Reverted to default cover'); }
+    catch(e){ toast((e&&e.message)||'Could not reset'); } }
 
   // ---------- REEL PHOTOS (admin-curated landing reel) ----------
   let REELP=[];
@@ -969,7 +981,7 @@
   window.ADMIN={login,lock,tab,setStatus,setSold,copyRef,copyLink,orderFilter,orderStatus,addReelPhoto,delReelPhoto,onTypeChange,addItem,delItem,itemSet,itemSize,reviewDoc,uploadDoc,revokeAccess,reinstateAccess,dealLog,openQueries,postCounselQuery,resolveQuery,openReport,issueReport,openTx,createTx,setTxStatus,txAttach,completeTx,txSetUnit,txAddPay,txPaySet,txDelPay,admAccess,delProp,editProp,saveProp,newProp,createProp,itemCoords,reviewQ,saveQ,saveFx,addMs,delMs,msSet,addPay,delPay,paySet,addPhotos,delImg,makeCover,addAcc,saveAcc,editAcctEmail,saveAcctEmail,setRole,toggleStatus,setAcctStatus,delAcc,viewDev,openDevFile,openDevExtra,editDev,saveDev,devDoc,devDocView,devDocClear,devExtraAdd,devExtraDel,devExtraFile,devExtraView,closeModal,forgot,backToLogin,forgotSend,forgotReset,
     addAdmin,admTab,saveAdmin,editRights,saveRights,revokeAdmin,applyPreset,filterProps,
     loadApplications,reviewEoi,eoiFilter,saveEoi,copyInvite,
-    loadCapitalCity,ccResFilter,ccResStatus,ccEstToggle,ccEstDel};
+    loadCapitalCity,ccResFilter,ccResStatus,ccEstToggle,ccEstDel,ccEstPhoto,ccEstPhotoClear};
 
   // Session timeout in the admin console → message, then back to the sign-in gate.
   window.addEventListener('codev:session-expired', () => { try{ toast('Your session timed out — please sign in again.'); }catch(e){} setTimeout(()=>location.reload(), 1300); });
