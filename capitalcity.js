@@ -128,6 +128,31 @@ window.CODEV_CC = (function () {
       @media(max-width:560px){.cc-heroimg{height:180px}}
       .cc-heroimg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
       .cc-heroimg:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(15,34,51,.7),rgba(15,34,51,.05))}
+      /* ---- estate reel ---- */
+      .cc-reelwrap{position:relative}
+      .cc-reel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;padding:4px 2px 16px;scrollbar-width:thin}
+      .cc-reel::-webkit-scrollbar{height:8px}.cc-reel::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+      .cc-reel>.cc-card{flex:0 0 clamp(210px,78vw,286px);scroll-snap-align:start}
+      @media(min-width:640px){.cc-reel>.cc-card{flex-basis:264px}}
+      .cc-arrow{position:absolute;top:calc(50% - 30px);transform:translateY(-50%);z-index:5;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.95);color:var(--navy);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(15,34,51,.18);display:flex;align-items:center;justify-content:center}
+      .cc-arrow:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+      .cc-arrow.cc-prev{left:-6px}.cc-arrow.cc-next{right:-6px}
+      .cc-arrow:disabled{opacity:.35;pointer-events:none}
+      @media(max-width:560px){.cc-arrow{width:38px;height:38px;font-size:19px}.cc-arrow.cc-prev{left:-2px}.cc-arrow.cc-next{right:-2px}}
+      /* ---- news reel ---- */
+      .cc-news{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 14px 6px}
+      .cc-news-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px 10px}
+      .cc-news-head .arrows{margin-left:auto;display:flex;gap:6px}
+      .cc-news-head .arrows button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);cursor:pointer;font-size:17px;line-height:1}
+      .cc-news-head .arrows button:hover{background:var(--navy);color:#fff}
+      .cc-news-reel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;padding:0 2px 12px;scrollbar-width:none}
+      .cc-news-reel::-webkit-scrollbar{display:none}
+      .cc-news-card{flex:0 0 clamp(230px,80vw,320px);scroll-snap-align:start;border:1px solid var(--line);border-radius:12px;padding:12px 13px;text-decoration:none;color:inherit;background:var(--soft,#f7f9fb);display:flex;flex-direction:column;gap:7px;transition:border-color .15s}
+      .cc-news-card:hover{border-color:var(--bronze)}
+      .cc-news-card .ttl{font-weight:650;font-size:14px;line-height:1.35;color:var(--navy);display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+      .cc-news-card .meta{font-size:11px;color:var(--ink2);display:flex;gap:8px;margin-top:auto;align-items:center}
+      .cc-news-card .src{color:var(--bronze);font-weight:700}
+      .cc-livedot{width:7px;height:7px;border-radius:50%;background:#28a745;display:inline-block;box-shadow:0 0 0 3px rgba(40,167,69,.18)}
     `;
     document.head.appendChild(st);
   }
@@ -170,26 +195,65 @@ window.CODEV_CC = (function () {
   function gridHtml(list) {
     const items = visible(list);
     if (!items.length) return `<div class="card pad small muted">No estates match your search.</div>`;
-    return `<div class="cc-grid">${items.map(card).join('')}</div>`;
+    return `<div class="cc-reelwrap">
+      <button class="cc-arrow cc-prev" aria-label="Previous estates" onclick="CODEVCC.scroll(-1)">‹</button>
+      <div class="cc-reel" id="ccReel">${items.map(card).join('')}</div>
+      <button class="cc-arrow cc-next" aria-label="Next estates" onclick="CODEVCC.scroll(1)">›</button>
+    </div>`;
+  }
+  function scrollReel(dir) {
+    const el = document.getElementById('ccReel'); if (!el) return;
+    const c = el.querySelector('.cc-card'); const step = (c ? c.getBoundingClientRect().width + 16 : el.clientWidth * 0.8);
+    el.scrollBy({ left: dir * step * (window.innerWidth < 640 ? 1 : 2), behavior: 'smooth' });
+  }
+
+  // ---------- Nigeria property news reel (live via the sync Worker) ----------
+  let _news = null, _newsTimer = null, _newsPaused = false;
+  async function loadNews() { if (_news) return _news; try { const r = await fetch(API + '/news'); if (r.ok) { const j = await r.json(); _news = (j.items || []).slice(0, 15); } } catch (e) {} return _news || []; }
+  function fmtDate(d) { try { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } }
+  function newsCard(n) { return `<a class="cc-news-card" href="${esc(n.link)}" target="_blank" rel="noopener">
+      <div class="ttl">${esc(n.title)}</div>
+      <div class="meta"><span class="src">${esc(n.source || 'News')}</span>${n.date ? '<span>· ' + esc(fmtDate(n.date)) + '</span>' : ''}</div></a>`; }
+  function newsReelHtml(items) {
+    if (!items || !items.length) return '';
+    return `<section class="cc-wrap" style="padding:6px 22px 30px"><div class="cc-news">
+      <div class="cc-news-head"><span class="cc-chip" style="color:var(--bronze)">📰 Nigeria property news &amp; policy</span>
+        <span class="tiny muted" style="display:flex;align-items:center;gap:6px"><span class="cc-livedot"></span>Live headlines · updates automatically</span>
+        <span class="arrows"><button aria-label="Previous headline" onclick="CODEVCC.newsScroll(-1)">‹</button><button aria-label="Next headline" onclick="CODEVCC.newsScroll(1)">›</button></span></div>
+      <div class="cc-news-reel" id="ccNewsReel" onmouseenter="CODEVCC.newsPause(1)" onmouseleave="CODEVCC.newsPause(0)" ontouchstart="CODEVCC.newsPause(1)">${items.map(newsCard).join('')}</div>
+    </div></section>`;
+  }
+  function newsScroll(dir) { const el = document.getElementById('ccNewsReel'); if (!el) return; const c = el.querySelector('.cc-news-card'); const step = c ? c.getBoundingClientRect().width + 12 : 300; el.scrollBy({ left: dir * step, behavior: 'smooth' }); }
+  function newsPause(p) { _newsPaused = !!p; }
+  function startNewsAuto() {
+    clearInterval(_newsTimer);
+    _newsTimer = setInterval(() => {
+      if (_newsPaused) return; const el = document.getElementById('ccNewsReel'); if (!el) { clearInterval(_newsTimer); return; }
+      const c = el.querySelector('.cc-news-card'); const step = c ? c.getBoundingClientRect().width + 12 : 300;
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) el.scrollTo({ left: 0, behavior: 'smooth' });
+      else el.scrollBy({ left: step, behavior: 'smooth' });
+    }, 4800);
   }
 
   async function tab() {
     ensureStyles();
-    const list = await load();
+    const [list, news] = await Promise.all([load(), loadNews()]);
     const states = STATES(list);
     const filters = `<div class="cc-filters"><button class="cc-fbtn ${_filter === 'all' ? 'on' : ''}" onclick="CODEVCC.filter('all')">All (${list.length})</button>` +
       states.map(s => `<button class="cc-fbtn ${_filter === s ? 'on' : ''}" onclick="CODEVCC.filter('${esc(s)}')">${esc(s)}</button>`).join('') + `</div>`;
+    setTimeout(startNewsAuto, 80);
     return `<section class="cc-hero"><div class="cc-wrap" style="padding:40px 22px 34px">
         <div class="cc-chip">In partnership with Capital City Development Ltd</div>
         <h1 style="font-family:'Fraunces',serif;font-size:clamp(25px,4vw,40px);line-height:1.1;margin:10px 0 10px;color:#fff">Capital City Estates</h1>
-        <p class="muted" style="color:#d4dde6;max-width:64ch;margin:0 0 6px">Every verified Capital City land estate across Nigeria — synced live. Browse, pick a plot and reserve entirely on CoDev; Capital City allocates your plot and issues your title documents.</p>
+        <p class="muted" style="color:#d4dde6;max-width:64ch;margin:0 0 6px">Every verified Capital City land estate across Nigeria — synced live. Swipe or use the arrows to browse the reel, pick a plot and reserve entirely on CoDev.</p>
         <div class="tiny" style="color:#9fb0c0;margin-top:10px">${list.length} estates · updated automatically from the live Capital City catalogue. Initial deposit is the standard 30% to reserve; balance on your plan.</div>
       </div></section>
-      <section class="cc-wrap" style="padding:24px 22px 50px">
+      <section class="cc-wrap" style="padding:22px 22px 30px">
         <div class="cc-tools"><input class="cc-search" type="search" placeholder="Search estates, location, plot size…" oninput="CODEVCC.search(this.value)" value="${esc(_q)}"></div>
         ${filters}
         <div id="ccGrid">${gridHtml(list)}</div>
-      </section>`;
+      </section>
+      ${newsReelHtml(news)}`;
   }
 
   function rerender() { const g = document.getElementById('ccGrid'); if (g && _cache) g.innerHTML = gridHtml(_cache); }
@@ -306,9 +370,13 @@ window.CODEV_CC = (function () {
       </div></div></section>`;
   }
   async function injectHomeStrip() {
-    try { ensureStyles(); const slot = document.getElementById('ccHomeStrip'); if (!slot) return; const list = await load(); slot.outerHTML = homeStripHtml(list); } catch (e) {}
+    try { ensureStyles(); const slot = document.getElementById('ccHomeStrip'); if (!slot) return;
+      const [list, news] = await Promise.all([load(), loadNews()]);
+      slot.outerHTML = homeStripHtml(list) + newsReelHtml(news);
+      if (news && news.length) setTimeout(startNewsAuto, 80);
+    } catch (e) {}
   }
 
-  window.CODEVCC = { filter, search, reserve, submit, close };
+  window.CODEVCC = { filter, search, reserve, submit, close, scroll: scrollReel, newsScroll, newsPause };
   return { tab, detail, injectHomeStrip, invalidate, SEED, _load: load, _imgProxy: imgProxy };
 })();
