@@ -311,7 +311,6 @@
         <div><div class="n" id="stDevs">—</div><div class="l">Verified developers</div></div>
         <div><div class="n">Milestone</div><div class="l">Escrow-governed funding</div></div>
       </div></div></section>
-      <div id="ccNewsTop"></div>
       <section id="codevReelWrap" class="reel-band" style="display:none"><div class="wrap" style="padding:30px 22px 2px">
         <div class="center" style="max-width:620px;margin:0 auto 16px"><span class="eyebrow">A glimpse of the portfolio</span>
           <h2 style="margin:4px 0 4px;font-size:26px">Inside the developments</h2>
@@ -323,7 +322,7 @@
         <div class="grid g3" id="homeFeatured">${homeSkeleton()}</div>
         <div class="center" style="margin-top:24px"><a class="btn" href="#/opportunities">View all opportunities →</a></div></section>
       <div id="ccHomeStrip"></div>
-      ${modelSection()}${trustSection()}${partnersSection()}${ctaSection()}`; },
+      ${modelSection()}${trustSection()}${partnersSection()}${ctaSection()}<div id="ccNewsBottom"></div>`; },
     opportunities(opps) { _opps = opps; return sec('All opportunities', 'Every listing here has been verified by our admin team. Filter by location or search as new developments are listed.', `${oppFilterBar(opps)}<div id="oppGrid">${oppGridHtml(opps)}</div>`); },
     opp(p, dstat) { if (!p) return sec('Not available', '', empty('This development is not available.'));
       const ms = p.milestones || []; _lb = p.images || [];

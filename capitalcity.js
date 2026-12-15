@@ -400,8 +400,8 @@ window.CODEV_CC = (function () {
       ensureStyles();
       const [list, news] = await Promise.all([load(), loadNews()]);
       const strip = document.getElementById('ccHomeStrip'); if (strip) strip.outerHTML = homeStripHtml(list);
-      const top = document.getElementById('ccNewsTop');     // prominent news reel near the top of the homepage
-      if (top) { top.outerHTML = newsReelHtml(news); if (news && news.length) setTimeout(startNewsAuto, 80); }
+      const bottom = document.getElementById('ccNewsBottom');   // news reel at the bottom of the homepage
+      if (bottom) { bottom.outerHTML = newsReelHtml(news); if (news && news.length) setTimeout(startNewsAuto, 80); }
     } catch (e) {}
   }
 
