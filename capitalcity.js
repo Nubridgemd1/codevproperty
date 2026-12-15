@@ -197,14 +197,27 @@ window.CODEV_CC = (function () {
     if (!items.length) return `<div class="card pad small muted">No estates match your search.</div>`;
     return `<div class="cc-reelwrap">
       <button class="cc-arrow cc-prev" aria-label="Previous estates" onclick="CODEVCC.scroll(-1)">‹</button>
-      <div class="cc-reel" id="ccReel">${items.map(card).join('')}</div>
+      <div class="cc-reel" id="ccReel" onmouseenter="CODEVCC.reelPause(1)" onmouseleave="CODEVCC.reelPause(0)" ontouchstart="CODEVCC.reelPause(1)">${items.map(card).join('')}</div>
       <button class="cc-arrow cc-next" aria-label="Next estates" onclick="CODEVCC.scroll(1)">›</button>
     </div>`;
   }
+  // Auto-flow: the reel advances on its own; arrows fast-track and briefly hold the auto-scroll.
+  let _reelTimer = null, _reelPaused = false, _reelResume = null;
+  function reelStep() { const el = document.getElementById('ccReel'); if (!el) return 0; const c = el.querySelector('.cc-card'); return c ? c.getBoundingClientRect().width + 16 : el.clientWidth * 0.8; }
   function scrollReel(dir) {
     const el = document.getElementById('ccReel'); if (!el) return;
-    const c = el.querySelector('.cc-card'); const step = (c ? c.getBoundingClientRect().width + 16 : el.clientWidth * 0.8);
-    el.scrollBy({ left: dir * step * (window.innerWidth < 640 ? 1 : 2), behavior: 'smooth' });
+    el.scrollBy({ left: dir * reelStep() * (window.innerWidth < 640 ? 1 : 2), behavior: 'smooth' });
+    _reelPaused = true; clearTimeout(_reelResume); _reelResume = setTimeout(() => { _reelPaused = false; }, 2500); // fast-track, then resume
+  }
+  function reelPause(p) { _reelPaused = !!p; if (!p) { clearTimeout(_reelResume); } }
+  function startReelAuto() {
+    clearInterval(_reelTimer);
+    _reelTimer = setInterval(() => {
+      if (_reelPaused) return; const el = document.getElementById('ccReel'); if (!el) { clearInterval(_reelTimer); return; }
+      if (el.scrollWidth <= el.clientWidth + 4) return; // nothing to scroll
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 6) el.scrollTo({ left: 0, behavior: 'smooth' });
+      else el.scrollBy({ left: reelStep(), behavior: 'smooth' });
+    }, 3200);
   }
 
   // ---------- Nigeria property news reel (live via the sync Worker) ----------
@@ -241,7 +254,7 @@ window.CODEV_CC = (function () {
     const states = STATES(list);
     const filters = `<div class="cc-filters"><button class="cc-fbtn ${_filter === 'all' ? 'on' : ''}" onclick="CODEVCC.filter('all')">All (${list.length})</button>` +
       states.map(s => `<button class="cc-fbtn ${_filter === s ? 'on' : ''}" onclick="CODEVCC.filter('${esc(s)}')">${esc(s)}</button>`).join('') + `</div>`;
-    setTimeout(startNewsAuto, 80);
+    setTimeout(() => { startReelAuto(); startNewsAuto(); }, 90);
     return `<section class="cc-hero"><div class="cc-wrap" style="padding:40px 22px 34px">
         <div class="cc-chip">In partnership with Capital City Development Ltd</div>
         <h1 style="font-family:'Fraunces',serif;font-size:clamp(25px,4vw,40px);line-height:1.1;margin:10px 0 10px;color:#fff">Capital City Estates</h1>
@@ -377,6 +390,6 @@ window.CODEV_CC = (function () {
     } catch (e) {}
   }
 
-  window.CODEVCC = { filter, search, reserve, submit, close, scroll: scrollReel, newsScroll, newsPause };
+  window.CODEVCC = { filter, search, reserve, submit, close, scroll: scrollReel, reelPause, newsScroll, newsPause };
   return { tab, detail, injectHomeStrip, invalidate, SEED, _load: load, _imgProxy: imgProxy };
 })();
