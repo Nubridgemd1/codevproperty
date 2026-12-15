@@ -12,7 +12,8 @@
 <meta property="og:description" content="Co-develop verified property across Nigeria — Ikoyi, Victoria Island, Lekki, Abuja & beyond. Always up to date.">
 <meta property="og:url" content="https://codevproperty.com/gallery">
 <meta name="twitter:card" content="summary_large_image">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://codev-capitalcity-sync.fern-swift.workers.dev; base-uri 'self'; form-action 'self'; object-src 'none'">
+<link rel="preconnect" href="https://codev-capitalcity-sync.fern-swift.workers.dev" crossorigin>
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png?v=18">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=18">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap">
@@ -72,6 +73,10 @@ a{color:inherit}
 .toolbar .lbl{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);margin-right:4px}
 .tip{font-size:13px;color:var(--ink2);margin:10px 0 0;line-height:1.5;max-width:76ch}
 .tip b{color:var(--bronze)}
+.gtabs{display:flex;gap:8px;margin:16px 0 2px;flex-wrap:wrap}
+.gtab{font-size:14px;font-weight:600;padding:9px 16px;border:1px solid var(--line);border-radius:30px;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+.gtab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media(max-width:480px){.gtab{flex:1;text-align:center;font-size:13px;padding:9px 10px}}
 .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:13.5px;font-weight:600;font-family:inherit;padding:9px 15px;border-radius:9px;cursor:pointer;transition:.15s;text-decoration:none}
 .btn:hover{border-color:var(--bronze);color:var(--bronze);transform:translateY(-1px)}
 .btn svg{width:17px;height:17px;fill:currentColor}
@@ -170,6 +175,10 @@ a{color:inherit}
     <a class="btn fb" id="shareAllFb" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 10-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0022 12z"/></svg>Facebook</a>
     <button class="btn" id="copyAll"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 00-2 2v12h2V3h12V1zm3 4H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2z"/></svg>Copy link</button>
   </div>
+  <div class="gtabs">
+    <button id="tabCodev" class="gtab on" onclick="switchTab('codev')">CoDev developments</button>
+    <button id="tabCC" class="gtab" onclick="switchTab('cc')">Capital City estates</button>
+  </div>
   <p class="tip">Tap <b>Share</b> on any flyer to post the actual image to WhatsApp, Instagram, X, Facebook or anywhere. The WhatsApp / Facebook / X buttons share the caption and a link to that development; for Instagram, the flyer saves and the caption copies so you can post it in the app.</p>
   <div class="grid" id="grid"><div class="state" style="grid-column:1/-1"><div class="spin"></div>Loading verified developments&hellip;</div></div>
 </div>
@@ -233,54 +242,57 @@ function xUrl(t,u){ return 'https://twitter.com/intent/tweet?text='+encodeURICom
 function fbUrl(u){ return 'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u); }
 
 /* ---------- Capital City estates (reseller storefront → same CoDev flyer) ---------- */
-// Default scene covers live at /estates/<slug>.png (same origin, so the flyer canvas
-// never taints). Fallback seed renders the flyers even before CAPITAL-CITY.sql runs.
-const CC_SEED=[
-  {slug:'newtown-luxury-estate',name:'Newtown Luxury Estate',location:'Igbogo, Elikpokwodu, Port Harcourt, Rivers',price_from:6000000},
-  {slug:'crystal-city-asaba',name:'Crystal City Estate Asaba',location:'Issele-Azagba, Delta',price_from:2400000},
-  {slug:'mega-gardens-owerri',name:'Mega Gardens Estate Owerri',location:'Ogbaku, Owerri, Imo',price_from:1650000},
-  {slug:'capitalcity-farm-resort',name:'CapitalCity Farm Estate & Resort',location:'Ilile Ohaji/Egbema (Umuagwo), Imo',price_from:750000},
-  {slug:'ivy-estate-phase-2-asaba',name:'Ivy Estate Phase 2, Asaba',location:'Abah Uno, Delta',price_from:900000},
-  {slug:'crystal-city-lite-apo-abuja',name:'Crystal City Lite Estate, Apo-Gude Abuja',location:'Apo-Gude, Abuja',price_from:1140000},
-  {slug:'crystal-city-land-of-honey-apo-abuja',name:'Crystal City Estate, Apo-Gude Abuja',location:'Apo-Gude, Abuja',price_from:1140000},
-  {slug:'citadel-estate-ijaye-ibadan',name:'Citadel Estate, Ijaye-Ibadan',location:'Off Moniya-Iseyin Road, Ijaye, Ibadan, Oyo',price_from:690000},
-];
-CC_SEED.forEach(e=>{ e.image='/estates/'+e.slug+'.png'; e.developer='Capital City Development Ltd'; });
+// Capital City listings come from the CoDev sync Worker (scrapes propertytrade.com.ng on a
+// schedule + on demand). Images are proxied through the Worker so they're CORS-safe for the
+// flyer canvas (and edge-cached for speed). Admin photo overrides live in Supabase cc_estates.
+const CC_API='https://codev-capitalcity-sync.fern-swift.workers.dev';
+const ccImg=u=>/^https?:\/\/propertytrade\.com\.ng/i.test(u||'')?CC_API+'/img?u='+encodeURIComponent(u):(u||'');
 function ccToItem(e){
-  let dep=e.price_from;
-  if(dep==null){ const plans=Array.isArray(e.plans)?e.plans:[]; const prices=plans.map(x=>Number(x&&x.price)).filter(n=>n>0);
-    const land=prices.length?Math.min.apply(null,prices):0; dep=Math.round(land*((e.deposit_pct||30)/100)); }
-  return { _cc:true, id:e.slug, slug:e.slug, title:e.name, developer:e.developer||'Capital City Development Ltd',
-    location:e.location||e.state||'Nigeria', price_from:dep, cover:e.image_url||e.image||'', stage:'Land Estate', sold:false };
+  const price=Number(e.price)||0; const dep=price>0?Math.round(price*0.3):0;
+  return { _cc:true, id:e.ext_id||e.slug, slug:e.slug, ext_id:e.ext_id||'', title:e.name, developer:'Capital City Development Ltd',
+    location:e.location||e.state||'Nigeria', price_from:dep, cover:ccImg(e.image), stage:'Capital City Estate', sold:false };
 }
 async function loadCC(){
-  try{ const r=await fetch(SB+'/rest/v1/cc_estates?active=eq.true&order=sort.asc,created_at.asc&select=slug,name,developer,location,state,plot_sizes,deposit_pct,plans,image_url,featured',
-        {headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
-    if(r.ok){ const rows=await r.json(); if(rows&&rows.length) return rows.map(ccToItem); } }catch(e){}
-  return CC_SEED.map(ccToItem); // before CAPITAL-CITY.sql is installed
+  // live catalogue + admin photo/price overrides (by ext_id), in parallel
+  const [cat,ov]=await Promise.all([
+    fetch(CC_API+'/listings').then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch(SB+'/rest/v1/cc_estates?select=ext_id,image_url,price,name&ext_id=not.is.null',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(r=>r.ok?r.json():[]).catch(()=>[]),
+  ]);
+  let list=(cat&&cat.listings)?cat.listings.slice():[];
+  if(ov&&ov.length){ const by={}; ov.forEach(o=>{if(o.ext_id)by[o.ext_id]=o;});
+    list.forEach(e=>{ const o=e.ext_id&&by[e.ext_id]; if(o){ if(o.image_url)e.image=o.image_url; if(o.price)e.price=o.price; if(o.name)e.name=o.name; } }); }
+  return list.map(ccToItem);
 }
 
 /* ---------- Live data ---------- */
+let PROPS=[], CCITEMS=[], TAB='codev';
 async function load(){
   const cols='id,ref,title,developer,location,address,property_type,bedrooms,price,property_items,units,delivery_date,summary,price_from,stage,sold,cover:images->0';
-  let props=[], cc=[];
-  try{
-    const res=await fetch(SB+'/rest/v1/properties?status=eq.verified&order=created_at.desc&limit=60&select='+cols,
-      {headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
-    if(res.ok) props=(await res.json())||[];
-  }catch(e){}
-  try{ cc=await loadCC(); }catch(e){ cc=[]; }
-  ITEMS=props.concat(cc);
-  if(!ITEMS.length){
-    document.getElementById('grid').innerHTML='<div class="state" style="grid-column:1/-1">Couldn’t load developments right now. Please refresh in a moment.<br><br><a class="btn" href="'+SITE+'">Open CoDev</a></div>';
-    return;
-  }
-  render();
-  // Optional deep-link to a specific flyer: /gallery?flyer=<index> or #flyer-<index>
+  const [props,cc]=await Promise.all([
+    fetch(SB+'/rest/v1/properties?status=eq.verified&order=created_at.desc&limit=60&select='+cols,
+      {headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(r=>r.ok?r.json():[]).catch(()=>[]),
+    loadCC().catch(()=>[]),
+  ]);
+  PROPS=props||[]; CCITEMS=cc||[];
+  // Open on the tab the URL asks for (?tab=capitalcity or #capitalcity)
+  try{ const q=new URLSearchParams(location.search); if((q.get('tab')||location.hash.replace('#',''))==='capitalcity') TAB='cc'; }catch(e){}
+  applyTab();
   try{ const q=new URLSearchParams(location.search); let fi=q.get('flyer');
     if(fi==null && /^#flyer-\d+$/.test(location.hash)) fi=location.hash.slice(7);
     if(fi!=null){ const idx=Math.max(0,Math.min(ITEMS.length-1,parseInt(fi,10)||0)); if(ITEMS.length) openLb(idx); } }catch(e){}
 }
+function applyTab(){
+  ITEMS = TAB==='cc' ? CCITEMS : PROPS;
+  const tc=document.getElementById('tabCodev'), tk=document.getElementById('tabCC');
+  if(tc&&tk){ tc.classList.toggle('on',TAB==='codev'); tk.classList.toggle('on',TAB==='cc');
+    tc.textContent='CoDev developments ('+PROPS.length+')'; tk.textContent='Capital City estates ('+CCITEMS.length+')'; }
+  if(!ITEMS.length){
+    document.getElementById('grid').innerHTML='<div class="state" style="grid-column:1/-1">'+(TAB==='cc'?'Capital City estates are syncing — check back in a moment.':'Couldn’t load developments right now. Please refresh in a moment.')+'<br><br><a class="btn" href="'+SITE+'">Open CoDev</a></div>';
+    return;
+  }
+  render();
+}
+function switchTab(t){ TAB=t; try{ history.replaceState(null,'',t==='cc'?'?tab=capitalcity':location.pathname); }catch(e){} applyTab(); window.scrollTo({top:0,behavior:'smooth'}); }
 function render(){
   const grid=document.getElementById('grid');
   if(!ITEMS.length){ grid.innerHTML='<div class="state" style="grid-column:1/-1">No verified developments are live yet — check back soon.</div>'; return; }
@@ -323,7 +335,9 @@ function wrapLines(ctx,text,maxW,maxLines){ const words=String(text).split(/\s+/
   if(lines.length===maxLines){ let last=lines[maxLines-1]; const rest=words.join(' ');
     if(ctx.measureText(rest).width>maxW*maxLines){ while(ctx.measureText(last+'…').width>maxW&&last.length>1) last=last.slice(0,-1); lines[maxLines-1]=last+'…'; } }
   return lines; }
-function loadImg(src){ return new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=src; }); }
+function loadImg(src){ return new Promise((res,rej)=>{ const im=new Image();
+  if(/\/img\?u=/.test(src)||/^https?:\/\//i.test(src)&&src.indexOf(location.origin)!==0) im.crossOrigin='anonymous'; // CORS-safe for canvas export
+  im.onload=()=>res(im); im.onerror=rej; im.src=src; }); }
 
 async function makeFlyerCanvas(p){
   const W=1080,H=1350,SCALE=2;

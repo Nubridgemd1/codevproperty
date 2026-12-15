@@ -1,254 +1,237 @@
-/* CoDev — Capital City Estates module.
- * A dedicated storefront for the Capital City Development Ltd estates. CoDev is the
- * reseller of record: buyers browse here and reserve on CoDev (transactions start &
- * end on-platform); Capital City fulfils (plot allocation + title) on the back end.
+/* CoDev — Capital City Estates module (live).
+ * Mirrors every public listing on Capital City's portal (propertytrade.com.ng) via the
+ * CoDev sync Worker, which scrapes on a schedule + on demand and serves a CORS catalogue
+ * with CORS-safe images. Buyers browse & reserve entirely on CoDev (CoDev = reseller of
+ * record; Capital City fulfils allocation + title). Admin can replace any listing's photo
+ * (stored in Supabase cc_estates, keyed by ext_id) which overrides the portal image live.
  *
- * Data: reads db.ccEstates (Supabase cc_estates, public read). Falls back to the
- * bundled SEED below so the tab renders immediately even before CAPITAL-CITY.sql is
- * run. Reservations POST to db.ccReservations (cc_reservations, anon insert) — an
- * email trigger alerts the CoDev team; admins see them in the console.
- *
- * Pricing note: prices are the LAND price on each plan. The headline figure shown to
- * buyers is the INITIAL DEPOSIT (default 30% to reserve) — never a bare "from" price,
- * which misreads as the full cost.
+ * Data priority: Worker /listings  ->  Supabase cc_estates  ->  bundled SEED (last resort),
+ * with admin photo/price/name overrides (cc_estates rows carrying an ext_id) layered on top.
  */
 window.CODEV_CC = (function () {
   const { db, fmtN, esc } = window.CODEV;
+  const API = 'https://codev-capitalcity-sync.fern-swift.workers.dev';
   const DEFAULT_DEVELOPER = 'Capital City Development Ltd';
   const DEFAULT_DEPOSIT_PCT = 30;
+  const imgProxy = (u) => API + '/img?u=' + encodeURIComponent(u);
 
-  // ---------- Seed (fallback until CAPITAL-CITY.sql is run) ----------
-  // plans: flattened list of {size, term, price}. Prices in naira.
+  // Last-resort seed (only if both the Worker and Supabase are unreachable).
   const SEED = [
-    { slug: 'newtown-luxury-estate', name: 'Newtown Luxury Estate', state: 'Rivers',
-      location: 'Igbogo, Elikpokwodu, Port Harcourt, Rivers', plotSizes: '465 SQM', depositPct: 30, featured: true,
-      title: '100% free from government acquisition & encumbrances · Registered Survey (layout available)',
-      desc: 'A fast-growing residential hub in Port Harcourt, suitable for residential and commercial use. Instant allocation; estate layout available.',
-      landmarks: 'Near Jesuit Memorial College, TAF City & New Airport Road',
-      plans: [ { size: '465 SQM', term: '3 Months', price: 20000000 }, { size: '465 SQM', term: '6 Months', price: 22000000 }, { size: '465 SQM', term: '12 Months', price: 25000000 } ] },
-
-    { slug: 'crystal-city-asaba', name: 'Crystal City Estate Asaba', state: 'Delta',
-      location: 'Issele-Azagba, Delta', plotSizes: '465 SQM', depositPct: 30, featured: true,
-      title: 'Free Deed of Conveyance · Registered Survey Plan',
-      desc: 'A well-planned estate in a rapidly developing corridor of Delta State, with excellent road access and strong land-banking value.',
-      landmarks: 'Near Coster Highway (2nd Niger Bridge Rd), Benin/Asaba Expressway, Delta State Polytechnic Ogwashi-Uku & Asaba International Airport',
-      plans: [ { size: '465 SQM', term: 'Outright', price: 8000000 }, { size: '465 SQM', term: '3 Months', price: 9000000 }, { size: '465 SQM', term: '6 Months', price: 9500000 }, { size: '465 SQM', term: '12 Months', price: 10000000 } ] },
-
-    { slug: 'mega-gardens-owerri', name: 'Mega Gardens Estate Owerri', state: 'Imo',
-      location: 'Ogbaku, along Ejemekwuru Road, Owerri, Imo', plotSizes: '465 SQM', depositPct: 30, featured: true,
-      title: 'Irrevocable Power of Attorney · Registered Survey',
-      desc: 'A mixed residential & commercial estate in partnership with Capital City Estate — graded access roads, solar street lights, perimeter fence, security post and instant allocation.',
-      landmarks: 'Beside Crystal City Estate Ogbaku',
-      plans: [ { size: '465 SQM', term: 'Outright / 1 Month', price: 5500000 } ] },
-
-    { slug: 'capitalcity-farm-resort', name: 'CapitalCity Farm Estate & Resort', state: 'Imo',
-      location: 'Ilile Ohaji/Egbema (Umuagwo), Imo', plotSizes: '465 SQM', depositPct: 30, featured: true,
-      title: 'Irrevocable Power of Attorney · Registered Survey Plan · Free from government acquisition',
-      desc: 'An agricultural, relaxation and land-banking estate on 100% dry land — ideal for investors seeking affordable, appreciating land.',
-      landmarks: 'Near Waltersmith Oil Company & Umuokanne General Hospital',
-      plans: [ { size: '465 SQM', term: '3 Months', price: 2500000 }, { size: '465 SQM', term: '6 Months', price: 2700000 }, { size: '465 SQM', term: '12 Months', price: 3000000 } ] },
-
-    { slug: 'ivy-estate-phase-2-asaba', name: 'Ivy Estate Phase 2, Asaba', state: 'Delta',
-      location: 'Abah Uno, Delta', plotSizes: 'Standard plot', depositPct: 30, featured: false,
-      title: 'By CapitalCity Estates Asaba · documentation confirmed at reservation',
-      desc: 'A secure, well-roaded estate in a fast-appreciating education corridor. Promo outright price for the first 10 plots.',
-      landmarks: 'Near Ogwashi Palm-oil Factory, Ogwashi Nursing School, Olusegun Obasanjo Farm & Admiralty University, Ibusa',
-      plans: [ { size: 'Standard plot', term: 'Outright (promo · first 10 plots)', price: 3000000 }, { size: 'Standard plot', term: '3 Months', price: 4000000 }, { size: 'Standard plot', term: '6 Months', price: 4500000 }, { size: 'Standard plot', term: '12 Months', price: 5000000 } ] },
-
-    { slug: 'crystal-city-lite-apo-abuja', name: 'Crystal City Lite Estate, Apo-Gude Abuja', state: 'FCT - Abuja',
-      location: 'Apo-Gude, Abuja', plotSizes: '250 SQM · 500 SQM', depositPct: 30, featured: false,
-      title: 'Free Deed of Conveyance · Registered Survey Plan',
-      desc: 'A gated Abuja estate with tarred roads, drainage, electricity, security surveillance and an eco-friendly layout.',
-      landmarks: 'Near Apo Legislative Quarters',
-      plans: [ { size: '250 SQM', term: '3 Months', price: 3800000 }, { size: '250 SQM', term: '6 Months', price: 4000000 }, { size: '250 SQM', term: '12 Months', price: 5000000 }, { size: '500 SQM', term: '3 Months', price: 7500000 }, { size: '500 SQM', term: '6 Months', price: 8000000 }, { size: '500 SQM', term: '12 Months', price: 9000000 } ] },
-
-    { slug: 'crystal-city-land-of-honey-apo-abuja', name: 'Crystal City Estate, Apo-Gude Abuja', state: 'FCT - Abuja',
-      location: 'Apo-Gude, Abuja', plotSizes: '250 SQM · 500 SQM', depositPct: 30, featured: false,
-      title: 'FCDA C of O · Free Deed of Conveyance · Registered Survey Plan',
-      desc: '"The Land of Honey" — a gated community with tarred access roads, drainage, electricity, security and an eco-friendly layout. Promotional pricing available.',
-      landmarks: 'Near Apo Legislative Quarters',
-      plans: [ { size: '250 SQM', term: '3 Months', price: 3800000 }, { size: '250 SQM', term: '6 Months', price: 4000000 }, { size: '250 SQM', term: '12 Months', price: 5000000 }, { size: '500 SQM', term: '3 Months', price: 7500000 }, { size: '500 SQM', term: '6 Months', price: 8000000 }, { size: '500 SQM', term: '12 Months', price: 9000000 } ] },
-
-    { slug: 'citadel-estate-ijaye-ibadan', name: 'Citadel Estate, Ijaye-Ibadan', state: 'Oyo',
-      location: 'Off Moniya-Iseyin Road, Ijaye, Ibadan, Oyo', plotSizes: '300 SQM · 500 SQM', depositPct: 30, featured: false,
-      title: 'Documentation confirmed at reservation',
-      desc: 'A fast-selling Ibadan layout on the Moniya-Iseyin corridor, close to a growing business district and public amenities.',
-      landmarks: 'Near Ibadan LG Properties Company, Ilu Tuntun business district & Ijaye Market',
-      plans: [ { size: '300 SQM', term: '3 Months', price: 2300000 }, { size: '300 SQM', term: '6 Months', price: 2500000 }, { size: '300 SQM', term: '12 Months', price: 2900000 }, { size: '500 SQM', term: '3 Months', price: 3800000 }, { size: '500 SQM', term: '6 Months', price: 4100000 }, { size: '500 SQM', term: '12 Months', price: 4500000 } ] },
+    { slug: 'newtown-luxury-estate', name: 'Newtown Luxury Estate', state: 'Rivers', location: 'Port Harcourt, Rivers', plotSizes: '465 SQM', price: 20000000 },
+    { slug: 'crystal-city-asaba', name: 'Crystal City Estate Asaba', state: 'Delta', location: 'Issele-Azagba, Delta', plotSizes: '465 SQM', price: 8000000 },
+    { slug: 'mega-gardens-owerri', name: 'Mega Gardens Estate Owerri', state: 'Imo', location: 'Ogbaku, Owerri, Imo', plotSizes: '465 SQM', price: 5500000 },
+    { slug: 'capitalcity-farm-resort', name: 'CapitalCity Farm Estate & Resort', state: 'Imo', location: 'Umuagwo, Imo', plotSizes: '465 SQM', price: 2500000 },
+    { slug: 'ivy-estate-phase-2-asaba', name: 'Ivy Estate Phase 2, Asaba', state: 'Delta', location: 'Abah Uno, Delta', plotSizes: 'Standard plot', price: 3000000 },
+    { slug: 'crystal-city-lite-apo-abuja', name: 'Crystal City Lite Estate, Abuja', state: 'FCT', location: 'Apo-Gude, Abuja', plotSizes: '250 · 500 SQM', price: 3800000 },
+    { slug: 'crystal-city-land-of-honey-apo-abuja', name: 'Crystal City Estate, Abuja', state: 'FCT', location: 'Apo-Gude, Abuja', plotSizes: '250 · 500 SQM', price: 3800000 },
+    { slug: 'citadel-estate-ijaye-ibadan', name: 'Citadel Estate, Ijaye-Ibadan', state: 'Oyo', location: 'Ijaye, Ibadan, Oyo', plotSizes: '300 · 500 SQM', price: 2300000 },
   ];
-  // Default scene cover per seeded estate (admin can replace it per estate via image_url).
-  SEED.forEach(e => { if (!e.image) e.image = '/estates/' + e.slug + '.png'; });
-
-  // ---------- helpers ----------
-  const slugify = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-  // DB row (snake_case) → app shape; a seed object passes through unchanged.
-  function normalize(e) {
-    if (!e) return null;
-    if (e.plans && e.slug && !('deposit_pct' in e)) return e; // already app-shaped (seed)
-    const plans = Array.isArray(e.plans) ? e.plans : (Array.isArray(e.plans_json) ? e.plans_json : []);
-    return { slug: e.slug || slugify(e.name), name: e.name, state: e.state || '', location: e.location || '',
-      plotSizes: e.plot_sizes || '', depositPct: (e.deposit_pct != null ? e.deposit_pct : DEFAULT_DEPOSIT_PCT),
-      featured: !!e.featured, title: e.title || '', desc: e.description || e.desc || '', landmarks: e.landmarks || '',
-      image: e.image_url || e.image || '',
-      developer: e.developer || DEFAULT_DEVELOPER, plans };
-  }
-  const minPrice = (e) => { const ns = (e.plans || []).map(p => Number(p.price)).filter(n => n > 0); return ns.length ? Math.min.apply(null, ns) : 0; };
-  const depositOf = (e) => Math.round(minPrice(e) * ((e.depositPct || DEFAULT_DEPOSIT_PCT) / 100));
-  const developerOf = (e) => e.developer || DEFAULT_DEVELOPER;
-
-  // Seeded slugs have a default scene cover shipped in the repo, so their photo
-  // shows even if the DB row has no image_url yet (admin uploads still override).
+  SEED.forEach(e => { e.image = '/estates/' + e.slug + '.png'; });
   const DEFAULT_SLUGS = new Set(SEED.map(e => e.slug));
 
-  // ---------- data (Supabase, with seed fallback) ----------
+  const slugify = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
+  // Worker listing -> app shape (images proxied so the gallery flyer can export them).
+  function fromWorker(e) {
+    return { ext_id: e.ext_id || '', slug: e.slug || slugify(e.name), name: e.name || 'Capital City Estate',
+      state: (e.state || '').replace(/\b\w/g, c => c.toUpperCase()), location: e.location || '',
+      plotSizes: e.plot_sizes || '', price: Number(e.price) || 0, url: e.url || '',
+      image: e.image || '', developer: DEFAULT_DEVELOPER };
+  }
+  // Supabase row (admin override or legacy estate) -> app shape.
+  function normalize(e) {
+    if (!e) return null;
+    if (e.plotSizes !== undefined && e.plans === undefined && !('deposit_pct' in e)) return e; // seed-shaped
+    const plans = Array.isArray(e.plans) ? e.plans : [];
+    const price = plans.length ? Math.min.apply(null, plans.map(p => Number(p.price)).filter(n => n > 0)) : (Number(e.price) || 0);
+    return { ext_id: e.ext_id || '', slug: e.slug || slugify(e.name), name: e.name || '', state: e.state || '',
+      location: e.location || '', plotSizes: e.plot_sizes || '', price, image: e.image_url || e.image || '',
+      developer: e.developer || DEFAULT_DEVELOPER, url: e.ext_url || '' };
+  }
+  const depositOf = (e) => e.price > 0 ? Math.round(e.price * (DEFAULT_DEPOSIT_PCT / 100)) : 0;
+  const developerOf = (e) => e.developer || DEFAULT_DEVELOPER;
+  const locOf = (e) => e.location || e.state || 'Nigeria';
+  // Display URL: proxy PropertyTrade images through the Worker (edge-cached + CORS-safe),
+  // leave local scene covers and admin data-URLs untouched.
+  const dispImg = (u) => /^https?:\/\/propertytrade\.com\.ng/i.test(u || '') ? imgProxy(u) : (u || '');
+
+  // ---------- data ----------
+  const SKEY = 'codev_cc_catalog_v1';
   let _cache = null;
+  function applyOverrides(list, ov) {
+    if (!ov || !ov.length) return;
+    const byExt = {}; ov.forEach(o => { if (o.ext_id) byExt[o.ext_id] = o; });
+    list.forEach(e => { const o = e.ext_id && byExt[e.ext_id]; if (o) {
+      if (o.image_url) e.image = o.image_url;
+      if (o.price != null && Number(o.price) > 0) e.price = Number(o.price);
+      if (o.name) e.name = o.name;
+      if (o.featured) e.featured = true;
+    }});
+  }
+  function finish(list) { list.forEach(e => { if (!e.image && DEFAULT_SLUGS.has(e.slug)) e.image = '/estates/' + e.slug + '.png'; }); return list; }
+  // Instant paint from last session's catalogue, if fresh (<30 min).
+  function cached() { try { const j = JSON.parse(sessionStorage.getItem(SKEY) || 'null'); if (j && Array.isArray(j.list) && Date.now() - j.t < 1800000) return j.list; } catch (e) {} return null; }
+  function stash(list) { try { sessionStorage.setItem(SKEY, JSON.stringify({ t: Date.now(), list })); } catch (e) {} }
+
   async function load() {
     if (_cache) return _cache;
-    let rows = [];
-    try { rows = (await db.ccEstates.listPublic()) || []; } catch (e) { rows = []; }
-    const list = rows.length ? rows.map(normalize).filter(Boolean) : SEED.slice();
-    list.forEach(e => { if (!e.image && DEFAULT_SLUGS.has(e.slug)) e.image = '/estates/' + e.slug + '.png'; });
-    _cache = list; return list;
+    const warm = cached(); if (warm) { _cache = warm; refresh(); return warm; }   // paint instantly, refresh in bg
+    return refresh();
   }
-  function invalidate() { _cache = null; }
+  async function refresh() {
+    // Fetch the live catalogue and admin overrides in parallel.
+    const [listings, ov] = await Promise.all([
+      fetch(API + '/listings').then(r => r.ok ? r.json() : null).then(j => j && j.listings ? j.listings.map(fromWorker) : null).catch(() => null),
+      db.ccEstates.listPublic().catch(() => null),
+    ]);
+    let list = listings;
+    if (!list || !list.length) { const rows = ov || (await db.ccEstates.listPublic().catch(() => null)); list = (rows && rows.length) ? rows.map(normalize).filter(Boolean) : SEED.slice(); }
+    applyOverrides(list, ov);
+    finish(list); _cache = list; stash(list);
+    rerender();  // if a grid is on screen, update it with fresh data
+    return list;
+  }
+  function invalidate() { _cache = null; try { sessionStorage.removeItem(SKEY); } catch (e) {} }
 
   // ---------- one-time styles ----------
   function ensureStyles() {
     if (document.getElementById('ccStyles')) return;
     const st = document.createElement('style'); st.id = 'ccStyles';
     st.textContent = `
-      .cc-wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+      .cc-wrap{max-width:1180px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
       .cc-hero{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff}
-      .cc-chip{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--bronze2);text-transform:uppercase}
-      .cc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
-      @media(max-width:900px){.cc-grid{grid-template-columns:repeat(2,1fr)}}
-      @media(max-width:600px){.cc-grid{grid-template-columns:1fr}}
-      .cc-card{display:flex;flex-direction:column;height:100%;overflow:hidden}
-      .cc-ph{height:150px;position:relative;display:flex;align-items:flex-end;padding:12px;color:#fff}
-      .cc-ph:after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(15,34,51,.72),rgba(15,34,51,.05))}
-      .cc-ph .cc-loc{position:relative;z-index:2;font-size:12.5px;font-weight:700;background:rgba(15,34,51,.5);padding:3px 9px;border-radius:20px}
-      .cc-ph .cc-mono{position:absolute;right:12px;top:12px;z-index:2;font-size:34px;font-family:'Fraunces',Georgia,serif;opacity:.5;font-weight:700}
-      .cc-body{display:flex;flex-direction:column;flex:1;padding:16px}
-      .cc-title{font-family:'Fraunces',Georgia,serif;font-size:19px;color:var(--navy);line-height:1.2;margin:0 0 3px}
-      .cc-dep{border-top:1px solid var(--line);margin-top:auto;padding-top:11px}
-      .cc-dep .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
-      .cc-dep .amt{font-family:'Fraunces',serif;color:var(--bronze);font-size:21px;line-height:1.1}
-      .cc-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
-      .cc-fbtn{font-size:13px;padding:7px 14px;border:1px solid var(--line);border-radius:30px;background:#fff;color:var(--ink);cursor:pointer}
+      .cc-chip{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--bronze2);text-transform:uppercase}
+      .cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;align-items:stretch}
+      @media(max-width:560px){.cc-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}}
+      .cc-card{display:flex;flex-direction:column;height:100%;overflow:hidden;min-width:0}
+      .cc-ph{height:160px;position:relative;display:flex;align-items:flex-end;padding:10px;color:#fff;background:#13283c;overflow:hidden}
+      @media(max-width:560px){.cc-ph{height:120px}}
+      .cc-ph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#13283c}
+      .cc-ph:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(15,34,51,.75),rgba(15,34,51,.03))}
+      .cc-ph .cc-loc{position:relative;z-index:2;font-size:11.5px;font-weight:700;background:rgba(15,34,51,.55);padding:3px 8px;border-radius:20px;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .cc-ph .cc-mono{position:absolute;right:12px;top:10px;z-index:2;font-size:30px;font-family:'Fraunces',Georgia,serif;opacity:.5;font-weight:700}
+      .cc-body{display:flex;flex-direction:column;flex:1;padding:13px;min-width:0}
+      .cc-title{font-family:'Fraunces',Georgia,serif;font-size:16.5px;color:var(--navy);line-height:1.2;margin:0 0 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}
+      .cc-dep{border-top:1px solid var(--line);margin-top:auto;padding-top:9px}
+      .cc-dep .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
+      .cc-dep .amt{font-family:'Fraunces',serif;color:var(--bronze);font-size:18px;line-height:1.1}
+      .cc-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;align-items:center}
+      .cc-search{flex:1;min-width:180px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
+      .cc-filters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 16px}
+      .cc-fbtn{font-size:12.5px;padding:6px 12px;border:1px solid var(--line);border-radius:30px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
       .cc-fbtn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-      .cc-ptable{width:100%;border-collapse:collapse;font-size:13.5px}
-      .cc-ptable th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);padding:6px 8px;border-bottom:1px solid var(--line)}
-      .cc-ptable td{padding:8px;border-bottom:1px solid var(--line)}
-      .cc-ptable td.p{text-align:right;font-weight:700;color:var(--bronze);white-space:nowrap}
-      .cc-modal{position:fixed;inset:0;background:rgba(15,34,51,.55);display:none;align-items:flex-start;justify-content:center;z-index:200;padding:24px 14px;overflow:auto}
+      .cc-modal{position:fixed;inset:0;background:rgba(15,34,51,.55);display:none;align-items:flex-start;justify-content:center;z-index:200;padding:20px 14px;overflow:auto}
       .cc-modal.show{display:flex}
-      .cc-sheet{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:22px;box-shadow:0 30px 70px rgba(0,0,0,.3)}
+      .cc-sheet{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:20px;box-shadow:0 30px 70px rgba(0,0,0,.3)}
       .cc-strip{background:var(--navy);color:#fff;border-radius:18px;overflow:hidden}
+      .cc-heroimg{height:240px;max-width:1180px;margin:12px auto 0;border-radius:16px;background:#13283c;position:relative;display:flex;align-items:flex-end;padding:12px;color:#fff;overflow:hidden}
+      @media(max-width:560px){.cc-heroimg{height:180px}}
+      .cc-heroimg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+      .cc-heroimg:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(15,34,51,.7),rgba(15,34,51,.05))}
     `;
     document.head.appendChild(st);
   }
-  // Deterministic gradient per estate (no external images; matches the site's placeholder style).
-  function phBg(e) {
-    let h = 0; const s = e.slug || e.name || ''; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
-    const a = 200 + (h % 40), b = (a + 40) % 360;
-    return `background:linear-gradient(135deg,hsl(${a},34%,24%),hsl(${b},40%,38%))`;
-  }
-  // Use the estate's photo when set (admin-published or default scene); else the gradient.
-  function phStyle(e) {
-    return e.image ? `background-image:url('${String(e.image).replace(/'/g, "%27")}');background-size:cover;background-position:center` : phBg(e);
+  function phBg(e) { let h = 0; const s = e.slug || e.name || ''; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; const a = 200 + (h % 40), b = (a + 40) % 360; return `background:linear-gradient(135deg,hsl(${a},34%,24%),hsl(${b},40%,38%))`; }
+  // Cover <img> (lazy) when a photo exists, else a deterministic gradient + monogram.
+  function cover(e, cls, big) {
+    if (e.image) return `<img src="${esc(dispImg(e.image))}" alt="${esc(e.name)}" loading="lazy" decoding="async">`;
+    return `<span class="cc-mono"${big ? ' style="font-size:52px"' : ''}>${esc((e.name || 'C').trim().charAt(0))}</span>`;
   }
 
   // ---------- cards / grid ----------
+  function priceBlock(e) {
+    const dep = depositOf(e);
+    if (dep > 0) return `<div class="spread"><div><div class="lbl">Initial deposit from</div><div class="amt">${fmtN(dep)}</div></div>
+      <div style="text-align:right"><div class="lbl">Land from</div><div class="tiny" style="font-weight:700;color:var(--navy)">${fmtN(e.price)}</div></div></div>`;
+    return `<div><div class="lbl">Pricing</div><div class="amt" style="font-size:15px">On request</div><div class="tiny muted">Reserve to get the current price</div></div>`;
+  }
   function card(e) {
-    const dep = depositOf(e), lo = minPrice(e);
     return `<div class="card cc-card">
-      <div class="cc-ph" style="${phStyle(e)}">${e.image ? '' : `<span class="cc-mono">${esc((e.name || 'C').trim().charAt(0))}</span>`}<span class="cc-loc">📍 ${esc(e.location)}</span></div>
+      <div class="cc-ph" style="${e.image ? '' : phBg(e)}">${cover(e)}<span class="cc-loc">📍 ${esc(locOf(e))}</span></div>
       <div class="cc-body">
-        <div class="cc-chip" style="color:var(--bronze);margin-bottom:5px">${esc(developerOf(e))}</div>
+        <div class="cc-chip" style="color:var(--bronze);margin-bottom:4px">${esc(developerOf(e))}</div>
         <h3 class="cc-title">${esc(e.name)}</h3>
-        <div class="tiny muted" style="margin:2px 0 8px">${esc(e.plotSizes || '')}${e.title ? ' · ' + esc((e.title.split('·')[0] || '').trim()) : ''}</div>
-        <p class="small muted" style="margin:0 0 10px;display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(e.desc)}</p>
+        <div class="tiny muted" style="margin:1px 0 8px">${esc(e.plotSizes || e.state || '')}</div>
         <div class="cc-dep">
-          <div class="spread">
-            <div><div class="lbl">Initial deposit from</div><div class="amt">${fmtN(dep)}</div></div>
-            <div style="text-align:right"><div class="lbl">Land from</div><div class="tiny" style="font-weight:700;color:var(--navy)">${fmtN(lo)}</div></div>
-          </div>
-          <a class="btn primary sm" style="width:100%;justify-content:center;margin-top:11px" href="#/estate/${esc(e.slug)}">View estate &amp; reserve →</a>
+          ${priceBlock(e)}
+          <a class="btn primary sm" style="width:100%;justify-content:center;margin-top:10px" href="#/estate/${esc(e.slug)}">View estate &amp; reserve →</a>
         </div>
       </div></div>`;
   }
 
-  const STATES = (list) => Array.from(new Set(list.map(e => e.state).filter(Boolean))).sort();
-  let _filter = 'all';
+  const STATES = (list) => Array.from(new Set(list.map(e => (e.state || '').trim()).filter(Boolean))).sort();
+  let _filter = 'all', _q = '';
+  function visible(list) {
+    let items = _filter === 'all' ? list : list.filter(e => (e.state || '') === _filter);
+    const q = _q.trim().toLowerCase();
+    if (q) items = items.filter(e => (e.name + ' ' + locOf(e) + ' ' + e.plotSizes).toLowerCase().indexOf(q) >= 0);
+    return items.slice().sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+  }
   function gridHtml(list) {
-    const items = _filter === 'all' ? list : list.filter(e => e.state === _filter);
-    if (!items.length) return `<div class="card pad small muted">No estates in this location yet.</div>`;
-    // featured first, then the rest
-    const ordered = items.slice().sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
-    return `<div class="cc-grid">${ordered.map(card).join('')}</div>`;
+    const items = visible(list);
+    if (!items.length) return `<div class="card pad small muted">No estates match your search.</div>`;
+    return `<div class="cc-grid">${items.map(card).join('')}</div>`;
   }
 
   async function tab() {
     ensureStyles();
     const list = await load();
     const states = STATES(list);
-    const filters = `<div class="cc-filters"><button class="cc-fbtn ${_filter === 'all' ? 'on' : ''}" onclick="CODEVCC.filter('all')">All estates (${list.length})</button>` +
+    const filters = `<div class="cc-filters"><button class="cc-fbtn ${_filter === 'all' ? 'on' : ''}" onclick="CODEVCC.filter('all')">All (${list.length})</button>` +
       states.map(s => `<button class="cc-fbtn ${_filter === s ? 'on' : ''}" onclick="CODEVCC.filter('${esc(s)}')">${esc(s)}</button>`).join('') + `</div>`;
-    return `<section class="cc-hero"><div class="cc-wrap" style="padding:46px 22px 40px">
+    return `<section class="cc-hero"><div class="cc-wrap" style="padding:40px 22px 34px">
         <div class="cc-chip">In partnership with Capital City Development Ltd</div>
-        <h1 style="font-family:'Fraunces',serif;font-size:clamp(26px,4vw,40px);line-height:1.1;margin:10px 0 10px;color:#fff">Capital City Estates</h1>
-        <p class="muted" style="color:#d4dde6;max-width:62ch;margin:0 0 6px">Verified land estates across Nigeria — reserve your plot entirely on CoDev. Every reservation starts and completes here; Capital City allocates your plot and issues your title documents.</p>
-        <div class="tiny" style="color:#9fb0c0;margin-top:10px">Indicative pricing — confirmed at reservation. Initial deposit is the standard 30% to reserve; balance on your chosen plan.</div>
+        <h1 style="font-family:'Fraunces',serif;font-size:clamp(25px,4vw,40px);line-height:1.1;margin:10px 0 10px;color:#fff">Capital City Estates</h1>
+        <p class="muted" style="color:#d4dde6;max-width:64ch;margin:0 0 6px">Every verified Capital City land estate across Nigeria — synced live. Browse, pick a plot and reserve entirely on CoDev; Capital City allocates your plot and issues your title documents.</p>
+        <div class="tiny" style="color:#9fb0c0;margin-top:10px">${list.length} estates · updated automatically from the live Capital City catalogue. Initial deposit is the standard 30% to reserve; balance on your plan.</div>
       </div></section>
-      <section class="cc-wrap" style="padding:28px 22px 50px">
+      <section class="cc-wrap" style="padding:24px 22px 50px">
+        <div class="cc-tools"><input class="cc-search" type="search" placeholder="Search estates, location, plot size…" oninput="CODEVCC.search(this.value)" value="${esc(_q)}"></div>
         ${filters}
         <div id="ccGrid">${gridHtml(list)}</div>
       </section>`;
   }
 
-  function filter(s) { _filter = s; const g = document.getElementById('ccGrid'); if (g && _cache) g.innerHTML = gridHtml(_cache);
-    // reflect active button
-    document.querySelectorAll('.cc-fbtn').forEach(b => b.classList.remove('on'));
-    const btns = document.querySelectorAll('.cc-fbtn'); btns.forEach(b => { if (b.textContent.indexOf(s === 'all' ? 'All estates' : s) === 0) b.classList.add('on'); });
-  }
+  function rerender() { const g = document.getElementById('ccGrid'); if (g && _cache) g.innerHTML = gridHtml(_cache); }
+  function filter(s) { _filter = s; document.querySelectorAll('.cc-fbtn').forEach(b => b.classList.remove('on')); rerender();
+    const btns = document.querySelectorAll('.cc-fbtn'); btns.forEach(b => { if (b.textContent.indexOf(s === 'all' ? 'All (' : s) === 0) b.classList.add('on'); }); }
+  let _st; function search(v) { _q = v || ''; clearTimeout(_st); _st = setTimeout(rerender, 160); }
 
   // ---------- detail ----------
   async function detail(slug) {
     ensureStyles();
     const list = await load();
     const e = list.find(x => x.slug === slug);
-    if (!e) return `<section class="cc-wrap" style="padding:48px 22px"><a class="small muted" href="#/estates">← All estates</a><h2 style="font-family:'Fraunces',serif;margin:10px 0">Estate not found</h2><p class="muted">This estate may have been removed. <a href="#/estates">Browse all Capital City estates →</a></p></section>`;
-    const dep = depositOf(e), lo = minPrice(e);
-    const titleDocs = (e.title || '').split(/·|·/).map(s => s.trim()).filter(Boolean);
-    // group plans by size
-    const sizes = Array.from(new Set((e.plans || []).map(p => p.size)));
-    const planTables = sizes.map(sz => {
-      const rows = (e.plans || []).filter(p => p.size === sz);
-      return `<div class="card pad" style="margin-top:12px"><div class="spread" style="margin-bottom:6px"><b style="color:var(--navy)">${esc(sz)}</b><span class="tiny muted">30% deposit reserves · balance on plan</span></div>
-        <table class="cc-ptable"><thead><tr><th>Payment plan</th><th style="text-align:right">Land price</th><th style="text-align:right">Deposit (30%)</th></tr></thead>
-        <tbody>${rows.map(p => `<tr><td>${esc(p.term)}</td><td class="p">${fmtN(p.price)}</td><td class="p" style="color:var(--navy)">${fmtN(Math.round(Number(p.price) * 0.3))}</td></tr>`).join('')}</tbody></table></div>`;
-    }).join('');
+    if (!e) return `<section class="cc-wrap" style="padding:48px 22px"><a class="small muted" href="#/estates">← All estates</a><h2 style="font-family:'Fraunces',serif;margin:10px 0">Estate not found</h2><p class="muted">This estate may have been removed from the live catalogue. <a href="#/estates">Browse all Capital City estates →</a></p></section>`;
+    const dep = depositOf(e);
     return `<section class="cc-hero"><div class="cc-wrap" style="padding:20px 22px 0"><a class="small" style="color:#c6d2de" href="#/estates">← All Capital City estates</a></div>
-      <div class="cc-ph" style="${phStyle(e)};height:230px;max-width:1140px;margin:12px auto 0;border-radius:16px">${e.image ? '' : `<span class="cc-mono" style="font-size:60px">${esc((e.name || 'C').trim().charAt(0))}</span>`}<span class="cc-loc">📍 ${esc(e.location)}</span></div>
-      <div class="cc-wrap" style="padding:18px 22px 36px">
+      <div class="cc-wrap"><div class="cc-heroimg" style="${e.image ? '' : phBg(e)}">${cover(e, '', true)}<span class="cc-loc" style="position:relative;z-index:2;font-size:12.5px;font-weight:700;background:rgba(15,34,51,.5);padding:3px 9px;border-radius:20px">📍 ${esc(locOf(e))}</span></div></div>
+      <div class="cc-wrap" style="padding:16px 22px 30px">
         <div class="cc-chip">${esc(developerOf(e))}</div>
-        <h1 style="font-family:'Fraunces',serif;font-size:clamp(24px,3.4vw,36px);margin:8px 0 6px;color:#fff">${esc(e.name)}</h1>
-        <p class="muted" style="color:#d4dde6;max-width:70ch;margin:0">${esc(e.desc)}</p>
+        <h1 style="font-family:'Fraunces',serif;font-size:clamp(22px,3.4vw,34px);margin:8px 0 6px;color:#fff">${esc(e.name)}</h1>
+        <p class="muted" style="color:#d4dde6;max-width:70ch;margin:0">${esc(e.plotSizes ? 'Plot size: ' + e.plotSizes + ' · ' : '')}${esc(locOf(e))}</p>
       </div></section>
-      <section class="cc-wrap" style="padding:26px 22px 60px">
-        <div class="grid g2" style="gap:24px;align-items:start">
+      <section class="cc-wrap" style="padding:24px 22px 60px">
+        <div class="grid g2" style="gap:22px;align-items:start">
           <div>
-            ${e.landmarks ? `<div class="card pad" style="margin-bottom:12px"><div class="cc-chip" style="color:var(--bronze)">Location</div><p class="small" style="margin:6px 0 0">${esc(e.landmarks)}</p><div class="tiny muted" style="margin-top:4px">${esc(e.location)} · ${esc(e.plotSizes || '')}</div></div>` : ''}
-            ${titleDocs.length ? `<div class="card pad"><div class="cc-chip" style="color:var(--bronze)">Title &amp; documentation</div><div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">${titleDocs.map(d => `<span class="badge verified">✓ ${esc(d)}</span>`).join('')}</div></div>` : ''}
-            <h3 style="font-family:'Fraunces',serif;margin:20px 0 2px;font-size:19px">Plot sizes &amp; payment plans</h3>
-            ${planTables}
+            <div class="card pad"><div class="cc-chip" style="color:var(--bronze)">About this estate</div>
+              <p class="small" style="margin:8px 0 0">${esc(e.name)} is a verified Capital City Development Ltd land estate${e.state ? ' in ' + esc(e.state) + ' State' : ''}. Reserve your plot on CoDev — our team confirms availability and your plot with Capital City, then arranges your deposit securely. Instant allocation and title documentation are handled by Capital City.</p>
+              ${e.plotSizes ? `<div class="tiny muted" style="margin-top:8px"><b>Plot size:</b> ${esc(e.plotSizes)}</div>` : ''}
+            </div>
+            <div class="card pad" style="margin-top:12px"><div class="cc-chip" style="color:var(--bronze)">Title &amp; documentation</div>
+              <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+                <span class="badge verified">✓ Registered Survey</span><span class="badge verified">✓ Deed of Conveyance</span><span class="badge verified">✓ Instant allocation</span></div>
+              <div class="tiny muted" style="margin-top:6px">Exact title documents are confirmed for your plot at reservation.</div></div>
           </div>
           <div>
             <div class="card pad" style="position:sticky;top:78px">
               <div class="cc-chip" style="color:var(--bronze)">Reserve this estate on CoDev</div>
-              <div style="margin:10px 0 2px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.05em">Initial deposit from</div>
-                <div style="font-family:'Fraunces',serif;color:var(--bronze);font-size:30px;line-height:1.05">${fmtN(dep)}</div>
-                <div class="tiny muted">30% of ${fmtN(lo)} land price · balance on your plan</div></div>
+              ${dep > 0 ? `<div style="margin:10px 0 2px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.05em">Initial deposit from</div>
+                <div style="font-family:'Fraunces',serif;color:var(--bronze);font-size:28px;line-height:1.05">${fmtN(dep)}</div>
+                <div class="tiny muted">30% of ${fmtN(e.price)} land price · balance on your plan</div></div>`
+              : `<div style="margin:10px 0 2px"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.05em">Pricing</div>
+                <div style="font-family:'Fraunces',serif;color:var(--bronze);font-size:22px;line-height:1.05">On request</div>
+                <div class="tiny muted">Reserve and our team shares the current price &amp; plans</div></div>`}
               <button class="btn primary" style="width:100%;justify-content:center;margin-top:12px" onclick="CODEVCC.reserve('${esc(e.slug)}')">Reserve a plot →</button>
               <div class="tiny muted" style="margin-top:10px;line-height:1.5">You reserve here on CoDev. Our team confirms availability and your plot, then arranges secure payment — your reservation is credited to CoDevProperty throughout.</div>
             </div>
@@ -259,34 +242,26 @@ window.CODEV_CC = (function () {
 
   // ---------- reservation modal ----------
   let _modal = null;
-  function ensureModal() {
-    if (_modal) return _modal;
-    _modal = document.createElement('div'); _modal.className = 'cc-modal'; _modal.id = 'ccResModal';
-    _modal.addEventListener('click', (ev) => { if (ev.target === _modal) close(); });
-    document.body.appendChild(_modal);
-    return _modal;
-  }
+  function ensureModal() { if (_modal) return _modal; _modal = document.createElement('div'); _modal.className = 'cc-modal'; _modal.id = 'ccResModal';
+    _modal.addEventListener('click', (ev) => { if (ev.target === _modal) close(); }); document.body.appendChild(_modal); return _modal; }
   function close() { if (_modal) _modal.classList.remove('show'); }
 
   function reserve(slug) {
-    const list = _cache || SEED;
-    const e = list.find(x => x.slug === slug); if (!e) return;
+    const list = _cache || SEED; const e = list.find(x => x.slug === slug); if (!e) return;
     ensureStyles(); const m = ensureModal();
-    const sizes = Array.from(new Set((e.plans || []).map(p => p.size)));
-    const planOpts = (e.plans || []).map((p, i) => `<option value="${i}">${esc(p.size)} · ${esc(p.term)} — ${fmtN(p.price)} (deposit ${fmtN(Math.round(Number(p.price) * 0.3))})</option>`).join('');
+    const dep = depositOf(e);
     m.innerHTML = `<div class="cc-sheet">
       <div class="spread" style="margin-bottom:6px"><div class="cc-chip" style="color:var(--bronze)">Reserve on CoDev</div><button class="btn ghost sm" onclick="CODEVCC.close()">✕</button></div>
-      <h3 style="font-family:'Fraunces',serif;margin:0 0 2px;font-size:21px">${esc(e.name)}</h3>
-      <div class="tiny muted" style="margin-bottom:12px">${esc(e.location)} · ${esc(developerOf(e))}</div>
+      <h3 style="font-family:'Fraunces',serif;margin:0 0 2px;font-size:20px">${esc(e.name)}</h3>
+      <div class="tiny muted" style="margin-bottom:12px">${esc(locOf(e))} · ${esc(developerOf(e))}${e.plotSizes ? ' · ' + esc(e.plotSizes) : ''}</div>
       <form onsubmit="return CODEVCC.submit(event,'${esc(e.slug)}')">
         <div class="field"><label>Your full name</label><input name="name" required maxlength="120"></div>
         <div class="row" style="gap:10px">
-          <div class="field" style="flex:1"><label>Email</label><input name="email" type="email" required maxlength="160"></div>
-          <div class="field" style="flex:1"><label>Phone / WhatsApp</label><input name="phone" required maxlength="40" inputmode="tel"></div>
+          <div class="field" style="flex:1;min-width:0"><label>Email</label><input name="email" type="email" required maxlength="160"></div>
+          <div class="field" style="flex:1;min-width:0"><label>Phone / WhatsApp</label><input name="phone" required maxlength="40" inputmode="tel"></div>
         </div>
-        <div class="field"><label>Plot &amp; payment plan</label><select name="plan" required>${planOpts}</select></div>
-        <div class="field"><label>Anything we should know? <span class="tiny muted">(optional)</span></label><textarea name="note" rows="2" maxlength="600" placeholder="Number of plots, questions, preferred allocation…"></textarea></div>
-        <div class="tiny muted" style="margin:2px 0 12px;line-height:1.5">By reserving you ask CoDev to hold a plot and contact you to confirm availability and arrange payment. No charge is made now.</div>
+        <div class="field"><label>Plots &amp; plan of interest <span class="tiny muted">(optional)</span></label><textarea name="note" rows="2" maxlength="600" placeholder="Number of plots, preferred plot size / payment plan, questions…"></textarea></div>
+        <div class="tiny muted" style="margin:2px 0 12px;line-height:1.5">By reserving you ask CoDev to hold a plot and contact you to confirm availability${dep > 0 ? ' and arrange your ' + fmtN(dep) + ' initial deposit' : ' and share current pricing'}. No charge is made now.</div>
         <button class="btn primary" type="submit" style="width:100%;justify-content:center">Submit reservation</button>
       </form>
       <div id="ccResMsg"></div>
@@ -296,31 +271,24 @@ window.CODEV_CC = (function () {
 
   async function submit(ev, slug) {
     ev.preventDefault();
-    const f = ev.target; const list = _cache || SEED; const e = list.find(x => x.slug === slug);
-    const idx = Number(f.plan.value) || 0; const plan = (e && e.plans[idx]) || {};
-    const price = Number(plan.price) || 0; const deposit = Math.round(price * 0.3);
+    const f = ev.target; const list = _cache || SEED; const e = list.find(x => x.slug === slug) || {};
+    const price = Number(e.price) || 0; const deposit = price > 0 ? Math.round(price * 0.3) : 0;
     const btn = f.querySelector('button[type=submit]'); if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
     const ref = 'CC-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-    const row = {
-      ref, estate_slug: slug, estate_name: e ? e.name : slug, developer: e ? developerOf(e) : DEFAULT_DEVELOPER,
-      plot_size: plan.size || '', plan_term: plan.term || '', plan_price: price, deposit_amount: deposit,
+    const row = { ref, estate_slug: slug, estate_name: e.name || slug, developer: developerOf(e),
+      plot_size: e.plotSizes || '', plan_term: '', plan_price: price || null, deposit_amount: deposit || null,
       buyer_name: (f.name.value || '').trim(), email: (f.email.value || '').trim(), phone: (f.phone.value || '').trim(),
-      note: (f.note.value || '').trim(), status: 'new'
-    };
+      note: (f.note.value || '').trim(), status: 'new' };
     let ok = false;
-    try { await db.ccReservations.add(row); ok = true; }
-    catch (err) { ok = false; /* table may not exist yet — still confirm to the buyer */ }
+    try { await db.ccReservations.add(row); ok = true; } catch (err) { ok = false; }
     const msg = document.getElementById('ccResMsg');
-    if (msg) {
-      msg.innerHTML = `<div class="card pad" style="margin-top:14px;background:var(--soft);border-color:var(--green)">
+    if (msg) msg.innerHTML = `<div class="card pad" style="margin-top:14px;background:var(--soft);border-color:var(--green)">
         <div style="font-size:30px">✅</div>
         <h4 style="margin:6px 0 4px;font-family:'Fraunces',serif">Reservation received</h4>
         <p class="small" style="margin:0 0 6px">Thank you, ${esc(row.buyer_name || 'there')}. Your reference is <b>${esc(ref)}</b>.</p>
-        <p class="small muted" style="margin:0">Our CoDev team will contact you shortly to confirm your plot in <b>${esc(row.estate_name)}</b> (${esc(row.plot_size)} · ${esc(row.plan_term)}) and arrange your ${fmtN(deposit)} initial deposit. We've logged your request${ok ? '' : ' and emailed our team'}.</p>
+        <p class="small muted" style="margin:0">Our CoDev team will contact you shortly to confirm your plot in <b>${esc(row.estate_name)}</b>${deposit ? ' and arrange your ' + fmtN(deposit) + ' initial deposit' : ' and share current pricing'}. We've logged your request${ok ? '' : ' and emailed our team'}.</p>
         <button class="btn primary sm" style="margin-top:12px" onclick="CODEVCC.close()">Done</button></div>`;
-    }
-    // hide the form once submitted
-    const form = f; form.style.display = 'none';
+    f.style.display = 'none';
     return false;
   }
 
@@ -328,26 +296,19 @@ window.CODEV_CC = (function () {
   function homeStripHtml(list) {
     const n = list.length;
     return `<section class="cc-wrap" style="padding:10px 22px 36px"><div class="cc-strip">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:18px;padding:22px 24px">
-        <div style="flex:1;min-width:240px">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:20px 22px">
+        <div style="flex:1;min-width:220px">
           <div class="cc-chip">In partnership with Capital City Development Ltd</div>
-          <h3 style="font-family:'Fraunces',serif;color:#fff;font-size:22px;margin:7px 0 4px">Capital City Estates — reserve land on CoDev</h3>
-          <p style="color:#c6d2de;margin:0;font-size:14px;max-width:60ch">${n} verified estates across Nigeria. Browse, pick a plot and reserve entirely on CoDev — from a 30% initial deposit.</p>
+          <h3 style="font-family:'Fraunces',serif;color:#fff;font-size:21px;margin:7px 0 4px">Capital City Estates — reserve land on CoDev</h3>
+          <p style="color:#c6d2de;margin:0;font-size:13.5px;max-width:60ch">${n} verified estates across Nigeria, synced live. Browse, pick a plot and reserve entirely on CoDev — from a 30% initial deposit.</p>
         </div>
         <a class="btn primary" href="#/estates" style="white-space:nowrap">Explore the estates →</a>
       </div></div></section>`;
   }
   async function injectHomeStrip() {
-    try {
-      ensureStyles();
-      const slot = document.getElementById('ccHomeStrip'); if (!slot) return;
-      const list = await load();
-      slot.outerHTML = homeStripHtml(list);
-    } catch (e) {}
+    try { ensureStyles(); const slot = document.getElementById('ccHomeStrip'); if (!slot) return; const list = await load(); slot.outerHTML = homeStripHtml(list); } catch (e) {}
   }
 
-  // onclick bridge
-  window.CODEVCC = { filter, reserve, submit, close };
-
-  return { tab, detail, injectHomeStrip, invalidate, SEED };
+  window.CODEVCC = { filter, search, reserve, submit, close };
+  return { tab, detail, injectHomeStrip, invalidate, SEED, _load: load, _imgProxy: imgProxy };
 })();

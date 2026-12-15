@@ -38,6 +38,11 @@ create table if not exists public.cc_estates (
 
 -- Add the cover column on installs created before photos were supported.
 alter table public.cc_estates add column if not exists image_url text;
+-- Live-sync support: ext_id links an admin override row to a propertytrade.com.ng listing;
+-- price allows an optional admin price override. Unique ext_id enables upsert-by-ext_id.
+alter table public.cc_estates add column if not exists ext_id text;
+alter table public.cc_estates add column if not exists price numeric;
+create unique index if not exists cc_estates_ext_id_key on public.cc_estates (ext_id);
 
 alter table public.cc_estates enable row level security;
 

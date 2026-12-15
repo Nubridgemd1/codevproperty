@@ -635,6 +635,8 @@ window.CODEV = (function () {
       async listAll() { return sb('/rest/v1/cc_estates?order=sort.asc,created_at.asc&select=*'); },
       async add(e) { return sb('/rest/v1/cc_estates', { method: 'POST', body: e, prefer: 'return=representation' }); },
       async update(id, patch) { return sb('/rest/v1/cc_estates?id=eq.' + id, { method: 'PATCH', body: patch, prefer: 'return=representation' }); },
+      // Upsert a per-listing admin override keyed by the PropertyTrade ext_id (photo/price/name).
+      async upsertByExt(row) { return sb('/rest/v1/cc_estates?on_conflict=ext_id', { method: 'POST', body: row, prefer: 'resolution=merge-duplicates,return=representation' }); },
       async remove(id) { return sb('/rest/v1/cc_estates?id=eq.' + id, { method: 'DELETE' }); },
     },
     ccReservations: {
@@ -787,6 +789,7 @@ window.CODEV = (function () {
       async listAll() { return rd('codev_cc_estates', []); },
       async add(e) { const list = rd('codev_cc_estates', []); const r = { id: uid(), created_at: nowISO(), ...e }; list.push(r); wr('codev_cc_estates', list); return r; },
       async update(id, patch) { const list = rd('codev_cc_estates', []); const i = list.findIndex(x => x.id === id); if (i < 0) return; list[i] = { ...list[i], ...patch }; wr('codev_cc_estates', list); return list[i]; },
+      async upsertByExt(row) { const list = rd('codev_cc_estates', []); const i = list.findIndex(x => x.ext_id && x.ext_id === row.ext_id); if (i >= 0) { list[i] = { ...list[i], ...row }; } else { list.push({ id: uid(), created_at: nowISO(), ...row }); } wr('codev_cc_estates', list); return row; },
       async remove(id) { wr('codev_cc_estates', rd('codev_cc_estates', []).filter(x => x.id !== id)); },
     },
     ccReservations: {

@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=18" />
 <link rel="shortcut icon" href="favicon-32.png?v=18" />
 <meta name="robots" content="noindex, nofollow" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://codev-capitalcity-sync.fern-swift.workers.dev; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 <link rel="stylesheet" href="styles.css?v=32" />
 <style>
@@ -62,7 +62,7 @@
 <div class="toast" id="toast"></div>
 <div class="modal-bg" id="modal"><div class="modal wide"><div class="spread" style="margin-bottom:14px"><h3 id="mTitle" style="margin:0">Edit</h3><button class="btn ghost sm" onclick="ADMIN.closeModal()">✕</button></div><div id="mBody"></div></div></div>
 
-<script src="data.js?v=51"></script>
+<script src="data.js?v=52"></script>
 <script>
 (function(){
   const { CFG, auth, db, fmtN, grp, parseN, esc } = window.CODEV;
@@ -890,19 +890,23 @@
   async function orderStatus(id,s){ try{ await db.orders.setStatus(id,s); const o=ORDERS.find(x=>x.id===id); if(o)o.status=s; $('#panel').innerHTML=ordersPanel(); toast('Order updated'); }catch(e){ toast((e&&e.message)||'Could not update order'); } }
 
   // ---------- CAPITAL CITY ESTATES (reseller storefront + reservations) ----------
-  let CCRES=[], CCEST=[], CCRESFILTER='all';
+  let CCRES=[], CCLIST=[], CCOV={}, CCRESFILTER='all', CCQ='', CCSYNC='';
+  const CC_API='https://codev-capitalcity-sync.fern-swift.workers.dev';
+  const ccImgA=u=>/^https?:\/\/propertytrade\.com\.ng/i.test(u||'')?CC_API+'/img?u='+encodeURIComponent(u):(u||'');
   const CCSTAT={ new:['New','pending'], contacted:['Contacted','pending'], reserved:['Reserved','pending'], paid:['Paid','verified'], allocated:['Allocated','verified'], cancelled:['Cancelled','rejected'] };
   const ccLabel=(s)=>(CCSTAT[s]||[s||'—','role'])[0]; const ccCls=(s)=>(CCSTAT[s]||['','role'])[1];
   async function loadCapitalCity(){
-    const setupHint='<div class="card pad"><b>Capital City needs a one-time backend setup.</b><p class="small muted" style="margin:8px 0 0">Run <code>CAPITAL-CITY.sql</code> in the Supabase SQL editor, then reload this page. Until then, the public estates tab still shows the built-in estates, and reservations are acknowledged to buyers but not stored here.</p></div>';
+    const setupHint='<div class="card pad"><b>Capital City needs a one-time backend setup.</b><p class="small muted" style="margin:8px 0 0">Run <code>CAPITAL-CITY.sql</code> in the Supabase SQL editor, then reload this page. Reservations are acknowledged to buyers meanwhile, and the live estate catalogue still loads from the sync service.</p></div>';
     try{ CCRES=await db.ccReservations.listAll(); }
     catch(e){ if(/cc_reservations|cc_estates|relation|does not exist|not found|42P01|schema cache|\(40[0-4]\)|permission/i.test((e&&e.message)||'')){ $('#panel').innerHTML=setupHint; return; } CCRES=[]; }
-    try{ CCEST=await db.ccEstates.listAll(); }catch(e){ CCEST=[]; }
+    try{ const r=await fetch(CC_API+'/listings'); const j=r.ok?await r.json():null; CCLIST=(j&&j.listings)||[]; CCSYNC=(j&&j.synced_at)||''; }catch(e){ CCLIST=[]; }
+    CCOV={}; try{ const ov=await db.ccEstates.listAll(); (ov||[]).forEach(o=>{ if(o.ext_id) CCOV[o.ext_id]=o; }); }catch(e){}
     $('#panel').innerHTML=capitalCityPanel();
   }
   function capitalCityPanel(){
     const paid=CCRES.filter(r=>['paid','allocated'].includes(r.status)).length;
-    const mx=[['Reservations',CCRES.length],['New / awaiting',CCRES.filter(r=>r.status==='new').length],['Paid / allocated',paid],['Live estates',CCEST.filter(e=>e.active!==false).length]];
+    const nov=Object.values(CCOV).filter(o=>o.image_url).length;
+    const mx=[['Reservations',CCRES.length],['New / awaiting',CCRES.filter(r=>r.status==='new').length],['Live estates',CCLIST.length],['Custom photos',nov]];
     const fbtn=(k,l)=>`<button class="tab ${CCRESFILTER===k?'active':''}" onclick="ADMIN.ccResFilter('${k}')">${l}</button>`;
     const list=CCRESFILTER==='all'?CCRES:CCRES.filter(r=>r.status===CCRESFILTER);
     const rows=list.map(r=>{
@@ -911,47 +915,52 @@
         <td class="tiny muted">${esc(r.ref||'')}<div>${esc(String(r.created_at||'').slice(0,10))}</div></td>
         <td><b>${esc(r.estate_name||'—')}</b><div class="tiny muted">${esc(r.plot_size||'')}${r.plan_term?' · '+esc(r.plan_term):''}</div></td>
         <td class="tiny">${esc(r.buyer_name||'—')}<div class="muted">${esc(r.email||'')}${r.phone?' · '+esc(r.phone):''}</div>${r.note?`<div class="muted" style="margin-top:3px">“${esc(r.note)}”</div>`:''}</td>
-        <td style="text-align:right"><b>${fmtN(r.deposit_amount||0)}</b><div class="tiny muted">deposit · land ${fmtN(r.plan_price||0)}</div></td>
+        <td style="text-align:right"><b>${r.deposit_amount?fmtN(r.deposit_amount):'—'}</b><div class="tiny muted">${r.plan_price?'land '+fmtN(r.plan_price):'on request'}</div></td>
         <td><span class="badge ${ccCls(r.status)}">${esc(ccLabel(r.status))}</span></td>
         <td style="min-width:120px">${sel}</td></tr>`;
     }).join('');
-    const estRows=CCEST.map(e=>{
-      const lo=Array.isArray(e.plans)?Math.min.apply(null,e.plans.map(p=>Number(p.price)||Infinity)):0;
-      const dep=lo&&isFinite(lo)?Math.round(lo*((e.deposit_pct||30)/100)):0;
-      const thumb=e.image_url?`<img src="${esc(e.image_url)}" alt="" style="width:76px;height:50px;object-fit:cover;border-radius:7px;display:block">`:`<div style="width:76px;height:50px;border-radius:7px;background:linear-gradient(135deg,#0f2233,#1c3a52);display:flex;align-items:center;justify-content:center;color:#7f93a4;font-size:10px">scene</div>`;
+    const q=CCQ.trim().toLowerCase();
+    const items=CCLIST.filter(e=> !q || ((e.name+' '+(e.state||'')+' '+(e.location||'')+' '+(e.plot_sizes||'')).toLowerCase().indexOf(q)>=0));
+    const CAP=120;
+    const estRows=items.slice(0,CAP).map(e=>{
+      const ov=CCOV[e.ext_id]||{}; const img=ov.image_url||ccImgA(e.image);
+      const price=Number(ov.price||e.price)||0; const dep=price?Math.round(price*0.3):0;
+      const thumb=img?`<img src="${esc(img)}" alt="" loading="lazy" style="width:76px;height:50px;object-fit:cover;border-radius:7px;display:block">`:`<div style="width:76px;height:50px;border-radius:7px;background:linear-gradient(135deg,#0f2233,#1c3a52);display:flex;align-items:center;justify-content:center;color:#7f93a4;font-size:10px">no photo</div>`;
       return `<tr>
-        <td><b>${esc(e.name||'')}</b><div class="tiny muted">${esc(e.location||'')} · ${esc(e.plot_sizes||'')}</div></td>
-        <td class="tiny">${esc(e.state||'—')}</td>
-        <td style="text-align:right">${dep?fmtN(dep):'—'}<div class="tiny muted">deposit from</div></td>
+        <td><b>${esc(ov.name||e.name||'')}</b><div class="tiny muted">${esc(e.state||'—')}${e.plot_sizes?' · '+esc(e.plot_sizes):''}${ov.image_url?' · <span style="color:var(--bronze)">custom photo</span>':''}</div></td>
+        <td style="text-align:right">${dep?fmtN(dep):'—'}<div class="tiny muted">${dep?'deposit from':'on request'}</div></td>
         <td>${thumb}
-            <label class="btn ghost sm" style="margin-top:5px;display:inline-block;cursor:pointer">Upload photo<input type="file" accept="image/*,.heic,.heif" hidden onchange="ADMIN.ccEstPhoto('${e.id}',this)"></label>
-            ${e.image_url?`<button class="btn ghost sm" style="margin-top:5px" onclick="ADMIN.ccEstPhotoClear('${e.id}')">Reset</button>`:''}</td>
-        <td><label class="tiny" style="display:block"><input type="checkbox" ${e.active!==false?'checked':''} onchange="ADMIN.ccEstToggle('${e.id}','active',this.checked)"> Live</label>
-            <label class="tiny" style="display:block"><input type="checkbox" ${e.featured?'checked':''} onchange="ADMIN.ccEstToggle('${e.id}','featured',this.checked)"> Featured</label></td>
-        <td><button class="btn ghost sm" onclick="ADMIN.ccEstDel('${e.id}','${esc((e.name||'').replace(/'/g,''))}')">Delete</button></td></tr>`;
+            <label class="btn ghost sm" style="margin-top:5px;display:inline-block;cursor:pointer">Upload<input type="file" accept="image/*,.heic,.heif" hidden onchange="ADMIN.ccEstPhoto('${esc(e.ext_id)}',this)"></label>
+            ${ov.image_url?`<button class="btn ghost sm" style="margin-top:5px" onclick="ADMIN.ccEstPhotoClear('${esc(e.ext_id)}')">Reset</button>`:''}</td></tr>`;
     }).join('');
+    const more=items.length>CAP?`<p class="tiny muted" style="margin:8px 2px 0">Showing ${CAP} of ${items.length} — use search to find a specific estate.</p>`:'';
     return `<div class="card pad" style="margin-bottom:16px"><div class="grid g4">${mx.map(m=>`<div class="stat"><div class="n">${m[1]}</div><div class="l">${m[0]}</div></div>`).join('')}</div>
-      <p class="tiny muted" style="margin:12px 0 0">CoDev is the reseller of record for <b>Capital City Development Ltd</b>. Buyers reserve on the <b>Capital City Estates</b> tab; confirm each plot with Capital City, then advance the reservation status here. Payment (Phase 3) is added once a Paystack key is live.</p></div>
+      <p class="tiny muted" style="margin:12px 0 0">CoDev is the reseller of record for <b>Capital City Development Ltd</b>. The estate catalogue syncs automatically from <b>propertytrade.com.ng</b>; buyers reserve on the <b>Capital City Estates</b> tab. Confirm each plot with Capital City, then advance the reservation status here.</p></div>
       <h3 style="margin:0 0 8px;font-size:17px">Reservations</h3>
       <div class="tabs" style="margin-bottom:12px">${fbtn('all','All')}${fbtn('new','New')}${fbtn('contacted','Contacted')}${fbtn('reserved','Reserved')}${fbtn('paid','Paid')}${fbtn('allocated','Allocated')}${fbtn('cancelled','Cancelled')}</div>
       <div class="card" style="overflow-x:auto;margin-bottom:22px"><table class="rtable"><thead><tr><th>Ref / date</th><th>Estate</th><th>Buyer</th><th style="text-align:right">Deposit</th><th>Status</th><th>Set status</th></tr></thead>
       <tbody>${rows||`<tr><td colspan="6" class="muted tiny" style="padding:16px">No reservations yet. They appear here when a buyer reserves on the Capital City Estates tab.</td></tr>`}</tbody></table></div>
-      <h3 style="margin:0 0 8px;font-size:17px">Estates (${CCEST.length})</h3>
-      <p class="tiny muted" style="margin:0 0 8px">Upload a photo for any estate to publish it live on the <b>Capital City Estates</b> tab and its gallery flyer. Reset reverts to the default scene cover.</p>
-      <div class="card" style="overflow-x:auto"><table class="rtable"><thead><tr><th>Estate</th><th>State</th><th style="text-align:right">Deposit from</th><th>Photo</th><th>Visibility</th><th></th></tr></thead>
-      <tbody>${estRows||`<tr><td colspan="6" class="muted tiny" style="padding:16px">No estates loaded. Run <code>CAPITAL-CITY.sql</code> to seed the estates, then reload.</td></tr>`}</tbody></table></div>`;
+      <div class="spread" style="align-items:center;margin:0 0 6px"><h3 style="margin:0;font-size:17px">Capital City estates (${CCLIST.length})</h3>
+        <button class="btn ghost sm" onclick="ADMIN.ccSyncNow(this)">↻ Sync now</button></div>
+      <p class="tiny muted" style="margin:0 0 10px">Synced live from propertytrade.com.ng${CCSYNC?' · last updated '+esc(new Date(CCSYNC).toLocaleString()):''}. Added/removed listings update automatically. <b>Upload</b> a photo to override the portal image on CoDev and its gallery flyer; <b>Reset</b> reverts to the live portal image.</p>
+      <input class="in" type="search" placeholder="Search estates by name, state, location…" style="width:100%;max-width:420px;margin-bottom:10px;font-size:16px" oninput="ADMIN.ccEstSearch(this.value)" value="${esc(CCQ)}">
+      <div class="card" style="overflow-x:auto"><table class="rtable"><thead><tr><th>Estate</th><th style="text-align:right">Deposit from</th><th>Photo</th></tr></thead>
+      <tbody>${estRows||`<tr><td colspan="3" class="muted tiny" style="padding:16px">Catalogue is syncing — tap “Sync now”, or check back shortly.</td></tr>`}</tbody></table></div>${more}`;
   }
   function ccResFilter(k){ CCRESFILTER=k; $('#panel').innerHTML=capitalCityPanel(); }
   async function ccResStatus(id,s){ try{ await db.ccReservations.setStatus(id,s); const r=CCRES.find(x=>x.id===id); if(r)r.status=s; $('#panel').innerHTML=capitalCityPanel(); toast('Reservation updated'); }catch(e){ toast((e&&e.message)||'Could not update'); } }
-  async function ccEstToggle(id,field,val){ try{ await db.ccEstates.update(id,{[field]:val}); const e=CCEST.find(x=>x.id===id); if(e)e[field]=val; toast('Estate updated'); }catch(e){ toast((e&&e.message)||'Could not update'); } }
-  async function ccEstDel(id,name){ if(!confirm('Remove "'+name+'" from the Capital City estates? This only removes it from CoDev.')) return; try{ await db.ccEstates.remove(id); CCEST=CCEST.filter(x=>x.id!==id); $('#panel').innerHTML=capitalCityPanel(); toast('Estate removed'); }catch(e){ toast((e&&e.message)||'Could not remove'); } }
-  async function ccEstPhoto(id,input){ const f=(input.files||[])[0]; input.value=''; if(!f) return; toast('Uploading photo…');
+  let _ccSearchT;
+  function ccEstSearch(v){ CCQ=v||''; clearTimeout(_ccSearchT); _ccSearchT=setTimeout(()=>{ $('#panel').innerHTML=capitalCityPanel(); const i=document.querySelector('#panel input[type=search]'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length);} },200); }
+  async function ccSyncNow(btn){ if(btn){ btn.disabled=true; btn.textContent='Syncing…'; } toast('Syncing from Capital City…');
+    try{ const r=await fetch(CC_API+'/sync?key=codev-cc-2026',{method:'POST'}); const j=await r.json(); toast(j&&j.count?('Synced '+j.count+' estates'):'Sync requested'); }catch(e){ toast('Sync failed — try again'); }
+    await loadCapitalCity(); }
+  async function ccEstPhoto(ext,input){ const f=(input.files||[])[0]; input.value=''; if(!f||!ext) return; const e=CCLIST.find(x=>x.ext_id===ext)||{}; toast('Uploading photo…');
     const d=await compressImg(f,1500,0.74); if(!d){ toast('Could not read that image'); return; }
-    try{ await db.ccEstates.update(id,{image_url:d}); const e=CCEST.find(x=>x.id===id); if(e)e.image_url=d; $('#panel').innerHTML=capitalCityPanel(); toast('Photo published to the live site'); }
-    catch(e){ toast((e&&e.message)||'Upload failed'); } }
-  async function ccEstPhotoClear(id){ if(!confirm('Reset this estate to the default scene cover?')) return;
-    try{ await db.ccEstates.update(id,{image_url:null}); const e=CCEST.find(x=>x.id===id); if(e)e.image_url=null; $('#panel').innerHTML=capitalCityPanel(); toast('Reverted to default cover'); }
-    catch(e){ toast((e&&e.message)||'Could not reset'); } }
+    try{ await db.ccEstates.upsertByExt({ext_id:ext,slug:(e.slug||ext),name:e.name||'Capital City Estate',image_url:d}); CCOV[ext]={...(CCOV[ext]||{}),ext_id:ext,image_url:d}; $('#panel').innerHTML=capitalCityPanel(); toast('Photo published to the live site'); }
+    catch(err){ toast((err&&err.message)||'Upload failed'); } }
+  async function ccEstPhotoClear(ext){ if(!confirm('Reset this estate to the live Capital City photo?')) return; const e=CCLIST.find(x=>x.ext_id===ext)||{};
+    try{ await db.ccEstates.upsertByExt({ext_id:ext,slug:(e.slug||ext),name:e.name||'Capital City Estate',image_url:null}); if(CCOV[ext])CCOV[ext].image_url=null; $('#panel').innerHTML=capitalCityPanel(); toast('Reverted to the portal photo'); }
+    catch(err){ toast((err&&err.message)||'Could not reset'); } }
 
   // ---------- REEL PHOTOS (admin-curated landing reel) ----------
   let REELP=[];
@@ -981,7 +990,7 @@
   window.ADMIN={login,lock,tab,setStatus,setSold,copyRef,copyLink,orderFilter,orderStatus,addReelPhoto,delReelPhoto,onTypeChange,addItem,delItem,itemSet,itemSize,reviewDoc,uploadDoc,revokeAccess,reinstateAccess,dealLog,openQueries,postCounselQuery,resolveQuery,openReport,issueReport,openTx,createTx,setTxStatus,txAttach,completeTx,txSetUnit,txAddPay,txPaySet,txDelPay,admAccess,delProp,editProp,saveProp,newProp,createProp,itemCoords,reviewQ,saveQ,saveFx,addMs,delMs,msSet,addPay,delPay,paySet,addPhotos,delImg,makeCover,addAcc,saveAcc,editAcctEmail,saveAcctEmail,setRole,toggleStatus,setAcctStatus,delAcc,viewDev,openDevFile,openDevExtra,editDev,saveDev,devDoc,devDocView,devDocClear,devExtraAdd,devExtraDel,devExtraFile,devExtraView,closeModal,forgot,backToLogin,forgotSend,forgotReset,
     addAdmin,admTab,saveAdmin,editRights,saveRights,revokeAdmin,applyPreset,filterProps,
     loadApplications,reviewEoi,eoiFilter,saveEoi,copyInvite,
-    loadCapitalCity,ccResFilter,ccResStatus,ccEstToggle,ccEstDel,ccEstPhoto,ccEstPhotoClear};
+    loadCapitalCity,ccResFilter,ccResStatus,ccEstPhoto,ccEstPhotoClear,ccSyncNow,ccEstSearch};
 
   // Session timeout in the admin console → message, then back to the sign-in gate.
   window.addEventListener('codev:session-expired', () => { try{ toast('Your session timed out — please sign in again.'); }catch(e){} setTimeout(()=>location.reload(), 1300); });
