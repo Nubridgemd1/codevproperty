@@ -843,13 +843,17 @@
   function eoiModal(title, html) { $('#authTitle').textContent = title; $('#authBody').innerHTML = html; $('#authModal').classList.add('show'); }
   // Hidden honeypot — bots fill it, humans never see it; a filled value is silently dropped.
   const hp = () => `<input type="text" name="hp_url" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0">`;
-  function eoiChooser() {
-    eoiModal('Register your interest', `
-      <p class="small muted" style="margin-top:0">Tell us about yourself and our team will review and be in touch. You don't create an account yet — if approved, you'll receive a secure invitation to set one up.</p>
-      <div class="row" style="gap:10px;flex-wrap:wrap">
-        <button class="btn primary" style="flex:1;min-width:180px" onclick="CODEVAPP.developerInterest()">🏗 I'm a Property Developer</button>
-        <button class="btn" style="flex:1;min-width:180px" onclick="CODEVAPP.buyerInterest()">🏠 I want to Buy / Co-Develop</button>
-      </div>
+  function eoiChooser(devOnly) {
+    const intro = devOnly
+      ? "Listing and subscription plans are for property developers. Tell us about your company and our team will review and be in touch — you don't create an account yet; if approved, you'll receive a secure invitation to set one up."
+      : "Tell us about yourself and our team will review and be in touch. You don't create an account yet — if approved, you'll receive a secure invitation to set one up.";
+    const buttons = devOnly
+      ? `<button class="btn primary" style="flex:1;min-width:180px" onclick="CODEVAPP.developerInterest()">🏗 I'm a Property Developer</button>`
+      : `<button class="btn primary" style="flex:1;min-width:180px" onclick="CODEVAPP.developerInterest()">🏗 I'm a Property Developer</button>
+        <button class="btn" style="flex:1;min-width:180px" onclick="CODEVAPP.buyerInterest()">🏠 I want to Buy / Co-Develop</button>`;
+    eoiModal(devOnly ? 'Register as a developer' : 'Register your interest', `
+      <p class="small muted" style="margin-top:0">${intro}</p>
+      <div class="row" style="gap:10px;flex-wrap:wrap">${buttons}</div>
       <p class="tiny muted center" style="margin-top:12px">Already approved? <a href="#" onclick="CODEVAPP.openAuth('signin');return false">Sign in</a></p>`);
   }
   function developerInterest() {
@@ -1165,7 +1169,7 @@
   }
   const coRef = () => 'CDV-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase();
   const canTransact = () => !!me() && !needsApproval();
-  function requireApproved() { if (canTransact()) return true; if (!me()) eoiChooser(); else toast('Your account is pending approval — we’ll be in touch.'); return false; }
+  function requireApproved() { if (canTransact()) return true; if (!me()) eoiChooser(true); else toast('Your account is pending approval — we’ll be in touch.'); return false; }
 
   // Public developer-services page ("List. Promote. Sell.")
   V.developers = function (u) {
