@@ -169,9 +169,9 @@ window.CODEV_CC = (function () {
   // ---------- cards / grid ----------
   function priceBlock(e) {
     const dep = depositOf(e);
-    if (dep > 0) return `<div class="spread"><div><div class="lbl">Initial deposit from</div><div class="amt">${fmtN(dep)}</div></div>
-      <div style="text-align:right"><div class="lbl">Land from</div><div class="tiny" style="font-weight:700;color:var(--navy)">${fmtN(e.price)}</div></div></div>`;
-    return `<div><div class="lbl">Pricing</div><div class="amt" style="font-size:15px">On request</div><div class="tiny muted">Reserve to get the current price</div></div>`;
+    if (dep > 0) return `<div class="spread"><div style="min-width:0"><div class="lbl">Initial deposit from</div><div class="amt">${fmtN(dep)}</div></div>
+      <div style="text-align:right;min-width:0"><div class="lbl">Land from</div><div class="tiny" style="font-weight:700;color:var(--navy);line-height:1.45;white-space:nowrap">${fmtN(e.price)}</div></div></div>`;
+    return `<div><div class="lbl">Pricing</div><div class="amt" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">On request <span class="tiny muted" style="font-weight:400">· reserve to see price</span></div></div>`;
   }
   function card(e) {
     return `<div class="card cc-card">
