@@ -111,8 +111,9 @@ window.CODEV_CC = (function () {
       .cc-ph .cc-loc{position:relative;z-index:2;font-size:11.5px;font-weight:700;background:rgba(15,34,51,.55);padding:3px 8px;border-radius:20px;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .cc-ph .cc-mono{position:absolute;right:12px;top:10px;z-index:2;font-size:30px;font-family:'Fraunces',Georgia,serif;opacity:.5;font-weight:700}
       .cc-body{display:flex;flex-direction:column;flex:1;padding:13px;min-width:0}
-      .cc-title{font-family:'Fraunces',Georgia,serif;font-size:16.5px;color:var(--navy);line-height:1.2;margin:0 0 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}
+      .cc-title{font-family:'Fraunces',Georgia,serif;font-size:16.5px;color:var(--navy);line-height:1.2;margin:0 0 3px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;min-height:40px}
       .cc-dep{border-top:1px solid var(--line);margin-top:auto;padding-top:9px}
+      .cc-pricebox{min-height:48px;display:flex;flex-direction:column;justify-content:flex-end}
       .cc-dep .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
       .cc-dep .amt{font-family:'Fraunces',serif;color:var(--bronze);font-size:18px;line-height:1.1}
       .cc-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;align-items:center}
@@ -135,7 +136,7 @@ window.CODEV_CC = (function () {
       .cc-reel>.cc-card{flex:0 0 clamp(230px,82vw,270px);scroll-snap-align:start}
       @media(min-width:640px){.cc-reel>.cc-card{flex-basis:258px}}
       .cc-dev{font-size:10.5px;font-weight:700;letter-spacing:.03em;color:var(--bronze);text-transform:uppercase;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-      .cc-sub{margin:1px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+      .cc-sub{margin:1px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:15px}
       .cc-arrow{position:absolute;top:84px;z-index:5;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.96);color:var(--navy);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(15,34,51,.22);display:flex;align-items:center;justify-content:center}
       .cc-arrow:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
       .cc-arrow.cc-prev{left:-6px}.cc-arrow.cc-next{right:-6px}
@@ -180,7 +181,7 @@ window.CODEV_CC = (function () {
         <h3 class="cc-title">${esc(e.name)}</h3>
         <div class="tiny muted cc-sub">${esc(e.plotSizes || e.state || '')}</div>
         <div class="cc-dep">
-          ${priceBlock(e)}
+          <div class="cc-pricebox">${priceBlock(e)}</div>
           <a class="btn primary sm" style="width:100%;justify-content:center;margin-top:10px" href="#/estate/${esc(e.slug)}">View estate &amp; reserve →</a>
         </div>
       </div></div>`;
