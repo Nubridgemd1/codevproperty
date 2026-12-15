@@ -311,6 +311,7 @@
         <div><div class="n" id="stDevs">—</div><div class="l">Verified developers</div></div>
         <div><div class="n">Milestone</div><div class="l">Escrow-governed funding</div></div>
       </div></div></section>
+      <div id="ccNewsTop"></div>
       <section id="codevReelWrap" class="reel-band" style="display:none"><div class="wrap" style="padding:30px 22px 2px">
         <div class="center" style="max-width:620px;margin:0 auto 16px"><span class="eyebrow">A glimpse of the portfolio</span>
           <h2 style="margin:4px 0 4px;font-size:26px">Inside the developments</h2>

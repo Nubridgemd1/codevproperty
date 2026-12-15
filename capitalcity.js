@@ -130,10 +130,12 @@ window.CODEV_CC = (function () {
       .cc-heroimg:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(15,34,51,.7),rgba(15,34,51,.05))}
       /* ---- estate reel ---- */
       .cc-reelwrap{position:relative}
-      .cc-reel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;padding:4px 2px 16px;scrollbar-width:thin}
+      .cc-reel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:4px 2px 16px;scrollbar-width:thin;align-items:stretch}
       .cc-reel::-webkit-scrollbar{height:8px}.cc-reel::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
-      .cc-reel>.cc-card{flex:0 0 clamp(210px,78vw,286px);scroll-snap-align:start}
-      @media(min-width:640px){.cc-reel>.cc-card{flex-basis:264px}}
+      .cc-reel>.cc-card{flex:0 0 clamp(230px,82vw,270px);scroll-snap-align:start}
+      @media(min-width:640px){.cc-reel>.cc-card{flex-basis:258px}}
+      .cc-dev{font-size:10.5px;font-weight:700;letter-spacing:.03em;color:var(--bronze);text-transform:uppercase;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+      .cc-sub{margin:1px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
       .cc-arrow{position:absolute;top:84px;z-index:5;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.96);color:var(--navy);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(15,34,51,.22);display:flex;align-items:center;justify-content:center}
       .cc-arrow:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
       .cc-arrow.cc-prev{left:-6px}.cc-arrow.cc-next{right:-6px}
@@ -174,9 +176,9 @@ window.CODEV_CC = (function () {
     return `<div class="card cc-card">
       <div class="cc-ph" style="${e.image ? '' : phBg(e)}">${cover(e)}<span class="cc-loc">📍 ${esc(locOf(e))}</span></div>
       <div class="cc-body">
-        <div class="cc-chip" style="color:var(--bronze);margin-bottom:4px">${esc(developerOf(e))}</div>
+        <div class="cc-dev">${esc(developerOf(e))}</div>
         <h3 class="cc-title">${esc(e.name)}</h3>
-        <div class="tiny muted" style="margin:1px 0 8px">${esc(e.plotSizes || e.state || '')}</div>
+        <div class="tiny muted cc-sub">${esc(e.plotSizes || e.state || '')}</div>
         <div class="cc-dep">
           ${priceBlock(e)}
           <a class="btn primary sm" style="width:100%;justify-content:center;margin-top:10px" href="#/estate/${esc(e.slug)}">View estate &amp; reserve →</a>
@@ -201,24 +203,30 @@ window.CODEV_CC = (function () {
       <button class="cc-arrow cc-next" aria-label="Next estates" onclick="CODEVCC.scroll(1)">›</button>
     </div>`;
   }
-  // Auto-flow: the reel advances on its own; arrows fast-track and briefly hold the auto-scroll.
-  let _reelTimer = null, _reelPaused = false, _reelResume = null;
+  // Auto-flow: a continuous, smooth marquee-style scroll (rAF). Arrows fast-track; pauses on
+  // hover/touch. rAF + proximity snap = no stepwise jank, consistent on mobile iOS/Android.
+  let _reelRAF = null, _reelPaused = false, _reelResume = null, _reelLast = 0;
+  const REEL_SPEED = 85; // px/second
   function reelStep() { const el = document.getElementById('ccReel'); if (!el) return 0; const c = el.querySelector('.cc-card'); return c ? c.getBoundingClientRect().width + 16 : el.clientWidth * 0.8; }
+  function reelTick(now) {
+    const el = document.getElementById('ccReel');
+    if (!el) { _reelRAF = null; return; }                 // left the tab — stop (tab() restarts it)
+    const dt = Math.min(0.05, (now - _reelLast) / 1000 || 0); _reelLast = now;
+    if (!_reelPaused && el.scrollWidth > el.clientWidth + 4) {
+      let nx = el.scrollLeft + REEL_SPEED * dt;
+      if (nx >= el.scrollWidth - el.clientWidth - 1) nx = 0;   // loop seamlessly
+      el.scrollLeft = nx;
+    }
+    _reelRAF = requestAnimationFrame(reelTick);
+  }
+  function startReelAuto() { if (_reelRAF) cancelAnimationFrame(_reelRAF); _reelLast = performance.now(); _reelRAF = requestAnimationFrame(reelTick); }
   function scrollReel(dir) {
     const el = document.getElementById('ccReel'); if (!el) return;
-    el.scrollBy({ left: dir * reelStep() * (window.innerWidth < 640 ? 1 : 2), behavior: 'smooth' });
-    _reelPaused = true; clearTimeout(_reelResume); _reelResume = setTimeout(() => { _reelPaused = false; }, 2500); // fast-track, then resume
+    _reelPaused = true;                                   // let the smooth jump play, then resume
+    el.scrollBy({ left: dir * reelStep() * 2, behavior: 'smooth' });
+    clearTimeout(_reelResume); _reelResume = setTimeout(() => { _reelPaused = false; }, 900);
   }
-  function reelPause(p) { _reelPaused = !!p; if (!p) { clearTimeout(_reelResume); } }
-  function startReelAuto() {
-    clearInterval(_reelTimer);
-    _reelTimer = setInterval(() => {
-      if (_reelPaused) return; const el = document.getElementById('ccReel'); if (!el) { clearInterval(_reelTimer); return; }
-      if (el.scrollWidth <= el.clientWidth + 4) return; // nothing to scroll
-      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 6) el.scrollTo({ left: 0, behavior: 'smooth' });
-      else el.scrollBy({ left: reelStep(), behavior: 'smooth' });
-    }, 3200);
-  }
+  function reelPause(p) { _reelPaused = !!p; if (!p) clearTimeout(_reelResume); }
 
   // ---------- Nigeria property news reel (live via the sync Worker) ----------
   let _news = null, _newsTimer = null, _newsPaused = false;
@@ -383,10 +391,12 @@ window.CODEV_CC = (function () {
       </div></div></section>`;
   }
   async function injectHomeStrip() {
-    try { ensureStyles(); const slot = document.getElementById('ccHomeStrip'); if (!slot) return;
+    try {
+      ensureStyles();
       const [list, news] = await Promise.all([load(), loadNews()]);
-      slot.outerHTML = homeStripHtml(list) + newsReelHtml(news);
-      if (news && news.length) setTimeout(startNewsAuto, 80);
+      const strip = document.getElementById('ccHomeStrip'); if (strip) strip.outerHTML = homeStripHtml(list);
+      const top = document.getElementById('ccNewsTop');     // prominent news reel near the top of the homepage
+      if (top) { top.outerHTML = newsReelHtml(news); if (news && news.length) setTimeout(startNewsAuto, 80); }
     } catch (e) {}
   }
 
