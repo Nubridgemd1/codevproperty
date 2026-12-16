@@ -154,12 +154,14 @@
   function renderTabs(){ const tabs=[];
     if(isFullAdmin()){ tabs.push(['properties','Developments']); }
     if(canLegal()){ tabs.push(['legal','Legal review']); }
-    if(isFullAdmin()){ tabs.push(['investors','Investors'],['accounts','Accounts'],['orders','Orders'],['capitalcity','Capital City'],['reel','Reel photos']); if(can('manage_admins')) tabs.push(['admins','Admins &amp; roles']); }
+    if(isFullAdmin()){ tabs.push(['earnings','Transactions &amp; Earnings'],['investors','Investors'],['accounts','Accounts'],['orders','Orders'],['capitalcity','Capital City'],['reel','Reel photos']); if(can('manage_admins')) tabs.push(['admins','Admins &amp; roles']); }
     if(can('verify_accounts')) tabs.push(['applications','Applications']);
     if(!tabs.length) tabs.push(['legal','Legal review']);
     if(!tabs.some(x=>x[0]===curTab)) curTab=tabs[0][0];
     const bar=document.querySelector('.tabs'); if(bar) bar.innerHTML=tabs.map(t=>`<button class="tab ${t[0]===curTab?'active':''}" data-t="${t[0]}" onclick="ADMIN.tab('${t[0]}')">${t[1]}</button>`).join(''); }
   function tab(t){ curTab=t; renderTabs();
+    if(t!=='earnings' && EARN_TIMER){ clearInterval(EARN_TIMER); EARN_TIMER=null; }   // stop live refresh when leaving
+    if(t==='earnings'){ $('#panel').innerHTML='<div class="card pad muted">Loading transactions &amp; earnings…</div>'; loadEarnings(); return; }
     if(t==='investors'){ $('#panel').innerHTML='<div class="card pad muted">Loading investor pipeline…</div>'; loadInvestors(); return; }
     if(t==='applications'){ $('#panel').innerHTML='<div class="card pad muted">Loading applications…</div>'; loadApplications(); return; }
     if(t==='orders'){ $('#panel').innerHTML='<div class="card pad muted">Loading orders…</div>'; loadOrders(); return; }
@@ -854,6 +856,63 @@
   const ORDSTAT={ pending:['Pending','pending'], active:['Active','verified'], paid:['Paid','verified'], cancelled:['Cancelled','rejected'] };
   const oLabel=(s)=>(ORDSTAT[s]||[s||'—','role'])[0]; const oCls=(s)=>(ORDSTAT[s]||['','role'])[1];
   const KINDLBL={ subscription:'Subscription', advertising:'Advertising', payment:'Payment' };
+  // ---------- TRANSACTIONS & EARNINGS (administrator-only, live) ----------
+  let EARN={tx:[],orders:[],res:[]}, EARN_TIMER=null, EARN_AT='';
+  const PAID_ORDER=s=>s==='paid'||s==='active';
+  const PAID_RES=s=>s==='paid'||s==='allocated';
+  const TX_DONE=t=>t.status==='completed'||!!t.completedAt;
+  const TX_OPEN=t=>!TX_DONE(t)&&t.status!=='cancelled';
+  async function fetchEarn(){ return Promise.all([db.transactions.listAll().catch(()=>EARN.tx),db.orders.listAll().catch(()=>EARN.orders),db.ccReservations.listAll().catch(()=>EARN.res)]); }
+  async function loadEarnings(){
+    const [tx,orders,res]=await fetchEarn();
+    EARN={tx:tx||[],orders:orders||[],res:res||[]}; EARN_AT=new Date().toLocaleTimeString();
+    if(curTab==='earnings') $('#panel').innerHTML=earningsPanel();
+    if(EARN_TIMER) clearInterval(EARN_TIMER);
+    EARN_TIMER=setInterval(()=>{ if(curTab!=='earnings'){ clearInterval(EARN_TIMER); EARN_TIMER=null; return; } refreshEarnings(true); },20000);
+  }
+  async function refreshEarnings(silent){
+    const [tx,orders,res]=await fetchEarn();
+    EARN={tx:tx||[],orders:orders||[],res:res||[]}; EARN_AT=new Date().toLocaleTimeString();
+    if(curTab==='earnings') $('#panel').innerHTML=earningsPanel(); if(!silent) toast('Refreshed');
+  }
+  function earningsPanel(){
+    const O=EARN.orders, T=EARN.tx, R=EARN.res;
+    const paidO=O.filter(o=>PAID_ORDER(o.status));
+    const subsRev=paidO.filter(o=>o.kind==='subscription').reduce((n,o)=>n+(Number(o.total)||0),0);
+    const adsRev=paidO.filter(o=>o.kind==='advertising').reduce((n,o)=>n+(Number(o.total)||0),0);
+    const paidR=R.filter(r=>PAID_RES(r.status)); const ccRev=paidR.reduce((n,r)=>n+(Number(r.deposit_amount)||0),0);
+    const earnings=subsRev+adsRev+ccRev;
+    const done=T.filter(TX_DONE); const salesVal=done.reduce((n,t)=>n+(Number(t.amount)||0),0);
+    const open=T.filter(TX_OPEN);
+    const tiles=[['Platform earnings',fmtN(earnings)],['Completed sales value',fmtN(salesVal)],['Completed sales',done.length],['Deals in progress',open.length]];
+    const src=[['Developer subscriptions',subsRev,paidO.filter(o=>o.kind==='subscription').length],['Advertising',adsRev,paidO.filter(o=>o.kind==='advertising').length],['Capital City deposits',ccRev,paidR.length]];
+    const srcRows=src.map(s=>`<tr><td>${s[0]}</td><td style="text-align:right">${fmtN(s[1])}</td><td class="tiny muted" style="text-align:right">${s[2]} paid</td></tr>`).join('');
+    const byStatus={}; T.forEach(t=>{const k=t.status||'initiated'; (byStatus[k]=byStatus[k]||{n:0,v:0}); byStatus[k].n++; byStatus[k].v+=Number(t.amount)||0;});
+    const ord=['initiated','funding','funds_confirmed','in_progress','completed','cancelled'];
+    const pipe=Object.keys(byStatus).sort((a,b)=>{const ia=ord.indexOf(a),ib=ord.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);})
+      .map(k=>`<tr><td><span class="badge ${k==='completed'?'verified':k==='cancelled'?'rejected':'role'}">${esc(k.replace(/_/g,' '))}</span></td><td style="text-align:right">${byStatus[k].n}</td><td style="text-align:right">${fmtN(byStatus[k].v)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted tiny" style="padding:12px">No transactions yet.</td></tr>';
+    const doneRows=done.slice(0,12).map(t=>`<tr><td class="tiny">${esc(String(t.completedAt||t.createdAt||'').slice(0,10))}</td><td>${esc(t.userName||t.userEmail||'—')}<div class="tiny muted">${esc((t.txType||'').replace(/_/g,' '))}${t.unitRef?' · '+esc(t.unitRef):''}</div></td><td style="text-align:right"><b>${fmtN(t.amount||0)}</b></td></tr>`).join('')||'<tr><td colspan="3" class="muted tiny" style="padding:12px">No completed sales yet.</td></tr>';
+    const ev=[];
+    (ACCS||[]).forEach(a=>ev.push({t:a.createdAt||a.created_at,i:'👤',x:`<b>${esc(a.name||a.email||'New user')}</b> opened a ${esc(a.role||'buyer')} account`}));
+    O.forEach(o=>ev.push({t:o.created_at,i:'🧾',x:`<b>${esc(o.user_email||'A developer')}</b> ordered ${esc(o.item_name||o.kind||'a service')} — ${fmtN(o.total||0)} <span class="tiny muted">(${esc(o.status||'')})</span>`}));
+    R.forEach(r=>ev.push({t:r.created_at,i:'📍',x:`<b>${esc(r.buyer_name||'A buyer')}</b> reserved ${esc(r.estate_name||'an estate')} — ${fmtN(r.deposit_amount||0)} <span class="tiny muted">(${esc(r.status||'')})</span>`}));
+    T.forEach(t=>ev.push({t:t.completedAt||t.createdAt,i:TX_DONE(t)?'✅':'🤝',x:`<b>${esc(t.userName||t.userEmail||'A buyer')}</b> — ${esc((t.txType||'transaction').replace(/_/g,' '))} ${t.amount?fmtN(t.amount):''} <span class="tiny muted">(${esc(t.status||'')})</span>`}));
+    ev.sort((a,b)=>String(b.t||'').localeCompare(String(a.t||'')));
+    const feed=ev.slice(0,16).map(e=>`<div class="spread" style="align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><div style="display:flex;gap:9px;min-width:0">${e.i} <span style="min-width:0">${e.x}</span></div><span class="tiny muted" style="white-space:nowrap">${esc(String(e.t||'').slice(0,10))}</span></div>`).join('')||'<p class="muted tiny" style="padding:10px">No activity yet.</p>';
+    return `<div class="spread" style="align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px"><p class="tiny muted" style="margin:0;max-width:60ch">Live overview — customer activity, transaction progress, completed sales and revenue. Visible to administrators only.</p>
+      <span class="tiny muted" style="display:flex;align-items:center;gap:8px">Updated ${esc(EARN_AT)} · auto-refreshing<button class="btn ghost sm" onclick="ADMIN.refreshEarnings()">↻ Refresh</button></span></div>
+    <div class="card pad" style="margin-bottom:16px"><div class="grid g4">${tiles.map(t=>`<div class="stat"><div class="n">${t[1]}</div><div class="l">${t[0]}</div></div>`).join('')}</div>
+      <p class="tiny muted" style="margin:12px 0 0">Platform earnings = developer subscriptions + advertising + Capital City deposits (confirmed). Completed-sales value is the gross total of concluded property transactions.</p></div>
+    <div class="grid g2" style="gap:16px;margin-bottom:16px">
+      <div class="card pad"><h3 style="margin:0 0 8px;font-size:16px">Revenue by source</h3><table class="rtable"><tbody>${srcRows}<tr><td><b>Total earnings</b></td><td style="text-align:right"><b>${fmtN(earnings)}</b></td><td></td></tr></tbody></table></div>
+      <div class="card pad"><h3 style="margin:0 0 8px;font-size:16px">Transaction pipeline</h3><table class="rtable"><thead><tr><th>Stage</th><th style="text-align:right">Deals</th><th style="text-align:right">Value</th></tr></thead><tbody>${pipe}</tbody></table></div>
+    </div>
+    <div class="grid g2" style="gap:16px">
+      <div class="card pad"><h3 style="margin:0 0 8px;font-size:16px">Completed sales</h3><div style="overflow-x:auto"><table class="rtable"><thead><tr><th>Date</th><th>Buyer</th><th style="text-align:right">Amount</th></tr></thead><tbody>${doneRows}</tbody></table></div></div>
+      <div class="card pad"><h3 style="margin:0 0 8px;font-size:16px">Live customer activity</h3>${feed}</div>
+    </div>`;
+  }
+
   async function loadOrders(){
     try{ ORDERS=await db.orders.listAll(); }
     catch(e){ if(/codev_orders|relation|does not exist|not found|42P01|schema cache|\(40[0-4]\)|permission/i.test((e&&e.message)||'')){ $('#panel').innerHTML='<div class="card pad"><b>Orders need a one-time backend setup.</b><p class="small muted" style="margin:8px 0 0">Run <code>SUBSCRIPTIONS.sql</code> in the Supabase SQL editor, then reload this page.</p></div>'; return; } ORDERS=[]; }
@@ -990,7 +1049,7 @@
   window.ADMIN={login,lock,tab,setStatus,setSold,copyRef,copyLink,orderFilter,orderStatus,addReelPhoto,delReelPhoto,onTypeChange,addItem,delItem,itemSet,itemSize,reviewDoc,uploadDoc,revokeAccess,reinstateAccess,dealLog,openQueries,postCounselQuery,resolveQuery,openReport,issueReport,openTx,createTx,setTxStatus,txAttach,completeTx,txSetUnit,txAddPay,txPaySet,txDelPay,admAccess,delProp,editProp,saveProp,newProp,createProp,itemCoords,reviewQ,saveQ,saveFx,addMs,delMs,msSet,addPay,delPay,paySet,addPhotos,delImg,makeCover,addAcc,saveAcc,editAcctEmail,saveAcctEmail,setRole,toggleStatus,setAcctStatus,delAcc,viewDev,openDevFile,openDevExtra,editDev,saveDev,devDoc,devDocView,devDocClear,devExtraAdd,devExtraDel,devExtraFile,devExtraView,closeModal,forgot,backToLogin,forgotSend,forgotReset,
     addAdmin,admTab,saveAdmin,editRights,saveRights,revokeAdmin,applyPreset,filterProps,
     loadApplications,reviewEoi,eoiFilter,saveEoi,copyInvite,
-    loadCapitalCity,ccResFilter,ccResStatus,ccEstPhoto,ccEstPhotoClear,ccSyncNow,ccEstSearch};
+    loadCapitalCity,ccResFilter,ccResStatus,ccEstPhoto,ccEstPhotoClear,ccSyncNow,ccEstSearch,refreshEarnings};
 
   // Session timeout in the admin console → message, then back to the sign-in gate.
   window.addEventListener('codev:session-expired', () => { try{ toast('Your session timed out — please sign in again.'); }catch(e){} setTimeout(()=>location.reload(), 1300); });
