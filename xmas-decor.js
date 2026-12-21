@@ -1,9 +1,37 @@
-/* Light Christmas decorations — gentle snow + a subtle string of twinkling lights.
+/* Light Christmas decorations — gentle snow + a subtle string of twinkling lights
+   + a small bow (left) and jingle bells (right) hanging from the top corners.
    Self-contained, framework-agnostic, pointer-events:none (never blocks the UI),
-   respects prefers-reduced-motion. Safe to drop into any site's <head>/<body>. */
+   respects prefers-reduced-motion. Safe to drop into any site; remove to revert. */
 (function () {
   if (window.__xmasDecor) return; window.__xmasDecor = 1;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var BOW = '<svg viewBox="0 0 72 88" aria-hidden="true">'
+    + '<line x1="36" y1="0" x2="36" y2="26" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>'
+    + '<path d="M36 30 L28 84 L36 73 L44 84 Z" fill="#c79a4f"/>'
+    + '<path d="M36 30 C16 13 5 36 20 41 C30 44 36 37 36 30 Z" fill="#d94b3a"/>'
+    + '<path d="M36 30 C56 13 67 36 52 41 C42 44 36 37 36 30 Z" fill="#d94b3a"/>'
+    + '<path d="M36 30 C24 24 16 30 20 41 Z" fill="#b5301f" opacity=".45"/>'
+    + '<path d="M36 30 C48 24 56 30 52 41 Z" fill="#b5301f" opacity=".45"/>'
+    + '<rect x="29" y="24" width="14" height="14" rx="5" fill="#b5892f"/>'
+    + '<rect x="31" y="26" width="10" height="5" rx="2.5" fill="#d2a556"/></svg>';
+
+  var bell = function (tx, ty) {
+    return '<g transform="translate(' + tx + ',' + ty + ')">'
+      + '<path d="M16 4 C9 4 5 11 5 21 C5 29 3 33 1 37 L31 37 C29 33 27 29 27 21 C27 11 23 4 16 4 Z" fill="#d2a556" stroke="#b5892f" stroke-width="1"/>'
+      + '<path d="M16 4 C11 4 8 10 7.5 21 C7.5 28 6 32 4.5 36 L10 36 C9 31 9 25 9.5 20 C10 12 12.5 6 16 4 Z" fill="#e7c87b" opacity=".6"/>'
+      + '<rect x="1" y="35.5" width="30" height="4.5" rx="2.2" fill="#c79a4f"/>'
+      + '<circle cx="16" cy="43.5" r="3.4" fill="#b5892f"/>'
+      + '<circle cx="16" cy="3.5" r="2.6" fill="#c79a4f"/></g>';
+  };
+  var BELLS = '<svg viewBox="0 0 70 90" aria-hidden="true">'
+    + '<line x1="35" y1="0" x2="22" y2="18" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>'
+    + '<line x1="35" y1="0" x2="48" y2="18" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>'
+    + bell(6, 18) + bell(34, 24)
+    + '<path d="M35 16 L29 30 L35 25 L41 30 Z" fill="#c0392b"/>'
+    + '<path d="M35 16 C27 11 22 18 26 25 C31 27 35 21 35 16 Z" fill="#d94b3a"/>'
+    + '<path d="M35 16 C43 11 48 18 44 25 C39 27 35 21 35 16 Z" fill="#d94b3a"/>'
+    + '<rect x="31" y="12" width="8" height="8" rx="3" fill="#a5281b"/></svg>';
 
   var css = ''
     + '#xmasSnow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147482000}'
@@ -15,8 +43,15 @@
       + 'box-shadow:0 0 7px 1.5px currentColor;animation:xmasTw 2.6s ease-in-out infinite}'
     + '#xmasLights i:before{content:"";position:absolute;left:50%;top:-9px;width:1px;height:9px;'
       + 'transform:translateX(-50%);background:rgba(255,255,255,.3)}'
+    + '.xmasOrn{position:fixed;top:4px;width:46px;pointer-events:none;z-index:2147482002;'
+      + 'transform-origin:50% 0;animation:xmasSway 4.6s ease-in-out infinite;'
+      + 'filter:drop-shadow(0 2px 3px rgba(0,0,0,.28))}'
+    + '.xmasOrnL{left:8px} .xmasOrnR{right:8px;animation-delay:-2.3s}'
+    + '.xmasOrn svg{width:100%;height:auto;display:block}'
     + '@keyframes xmasTw{0%,100%{opacity:.38}50%{opacity:1}}'
-    + '@media(prefers-reduced-motion:reduce){#xmasLights i{animation:none;opacity:.8}}';
+    + '@keyframes xmasSway{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}'
+    + '@media(max-width:560px){.xmasOrn{width:34px}}'
+    + '@media(prefers-reduced-motion:reduce){#xmasLights i{animation:none;opacity:.8}.xmasOrn{animation:none}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   function mount() {
@@ -34,6 +69,11 @@
       lights.innerHTML = h;
     }
     buildLights(); body.appendChild(lights);
+
+    /* ---- corner ornaments: bow (left) + bells (right) ---- */
+    var ol = document.createElement('div'); ol.className = 'xmasOrn xmasOrnL'; ol.setAttribute('aria-hidden', 'true'); ol.innerHTML = BOW;
+    var orr = document.createElement('div'); orr.className = 'xmasOrn xmasOrnR'; orr.setAttribute('aria-hidden', 'true'); orr.innerHTML = BELLS;
+    body.appendChild(ol); body.appendChild(orr);
 
     /* ---- gentle snow ---- */
     var cv = document.createElement('canvas'); cv.id = 'xmasSnow'; cv.setAttribute('aria-hidden', 'true');
