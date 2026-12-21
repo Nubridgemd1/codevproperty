@@ -1125,6 +1125,7 @@
             try { txs = await db.transactions.listMineForProperty(p.id); } catch {} try { await db.dealroom.log(p.id, 'opened', null); } catch {} } }
         app.innerHTML = V.dealRoom(u, p, { verified, access, docs, report, txs }); }
       else if (path === 'how') app.innerHTML = V.how();
+      else if (path === 'faq') { app.innerHTML = await V.faq(arg); if (arg) { setTimeout(() => { const el = document.getElementById('faqc-' + arg); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); } }
       else if (path === 'developers') app.innerHTML = V.developers(me());
       else if (path === 'pricing') { const p = await db.properties.byId(arg); app.innerHTML = V.pricing(u, p); }
       else if (path === 'edit') { const p = await db.properties.byId(arg); app.innerHTML = V.editListing(u, p); }
@@ -1170,6 +1171,47 @@
   const coRef = () => 'CDV-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase();
   const canTransact = () => !!me() && !needsApproval();
   function requireApproved() { if (canTransact()) return true; if (!me()) eoiChooser(true); else toast('Your account is pending approval — we’ll be in touch.'); return false; }
+
+  // ---- Help Center / FAQ (public; content is admin-tunable via platform_settings) ----
+  V.faq = async function (arg) {
+    let data; try { data = await db.settings.getFaq(); } catch (e) { data = null; }
+    if (!data || !data.length) data = CFG.FAQ_DEFAULT;
+    const total = data.reduce((n, c) => n + ((c.qa && c.qa.length) || 0), 0);
+    const rail = data.map(c => `<a href="#/faq/${esc(c.id)}" class="faq-chip">${esc(c.t)}</a>`).join('');
+    const cats = data.map((c, ci) => {
+      const items = (c.qa || []).map(qa => {
+        const q = (qa && qa[0]) || '', a = (qa && qa[1]) || '';
+        const text = (q + ' ' + a).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+        return `<details class="faq-qa" data-text="${esc(text)}"><summary><span class="faq-qm">Q</span><span class="faq-qt">${esc(q)}</span><span class="faq-chev" aria-hidden="true">⌄</span></summary><div class="faq-a">${a}</div></details>`;
+      }).join('');
+      return `<section class="faq-cat" id="faqc-${esc(c.id)}"><div class="faq-cat-h"><span class="faq-no">${String(ci + 1).padStart(2, '0')}</span><h2>${esc(c.t)}</h2></div>${c.sub ? `<p class="faq-sub">${esc(c.sub)}</p>` : ''}${items}</section>`;
+    }).join('');
+    return `
+    <section class="hero"><div class="wrap" style="padding:52px 22px 30px;text-align:left">
+      <span class="eyebrow" style="letter-spacing:.12em">Help Center · FAQ</span>
+      <h1 style="font-size:clamp(26px,4vw,42px);line-height:1.08;margin:12px 0 10px">Questions, answered.</h1>
+      <p class="muted" style="font-size:16px;max-width:60ch;margin:0 0 18px">Everything you need to know about co-developing, buying and listing property with CoDev — organised by topic. Search, or pick a category.</p>
+      <div class="faq-search"><span class="faq-si">🔍</span><input id="faqSearch" type="search" placeholder="Search — e.g. reserve, fees, title, C of O…" oninput="CODEVAPP.faqFilter(this.value)" autocomplete="off" aria-label="Search the FAQ"></div>
+    </div></section>
+    <div class="faq-railwrap"><div class="wrap faq-rail">${rail}</div></div>
+    <section class="wrap" style="padding:14px 22px 40px">
+      <div class="faq-count" id="faqCount" data-total="${total}" data-topics="${data.length}"><b>${total}</b> questions across ${data.length} topics</div>
+      <div id="faqCats">${cats}</div>
+      <p class="faq-none" id="faqNone" style="display:none">No questions match that search. <a href="#" onclick="document.getElementById('faqSearch').value='';CODEVAPP.faqFilter('');return false" style="color:var(--bronze)">Clear the search</a>.</p>
+      <div class="faq-note"><b>A note on returns &amp; due diligence.</b> CoDev does not offer or guarantee returns — all property investment carries risk, and this is general information, not financial or legal advice. Always carry out independent checks with a qualified Nigerian property lawyer and a registered surveyor before you commit.</div>
+      <div class="center" style="margin:24px 0 4px"><p class="muted" style="margin:0 0 10px">Didn't find your answer?</p><a class="btn" href="mailto:hello@codevproperty.com">Contact support</a> <a class="btn" href="#/opportunities">See live developments →</a></div>
+    </section>`;
+  };
+  function faqFilter(term) {
+    term = (term || '').trim().toLowerCase();
+    const qs = Array.prototype.slice.call(document.querySelectorAll('.faq-qa'));
+    let shown = 0;
+    qs.forEach(d => { const hit = !term || (d.getAttribute('data-text') || '').indexOf(term) !== -1; d.style.display = hit ? '' : 'none'; if (hit) shown++; d.open = !!term && hit; });
+    document.querySelectorAll('.faq-cat').forEach(s => { const any = Array.prototype.slice.call(s.querySelectorAll('.faq-qa')).some(d => d.style.display !== 'none'); s.style.display = any ? '' : 'none'; });
+    const none = document.getElementById('faqNone'); if (none) none.style.display = shown ? 'none' : 'block';
+    const cnt = document.getElementById('faqCount');
+    if (cnt) cnt.innerHTML = term ? ('<b>' + shown + '</b> result' + (shown === 1 ? '' : 's') + ' for “' + esc(term) + '”') : ('<b>' + cnt.dataset.total + '</b> questions across ' + cnt.dataset.topics + ' topics');
+  }
 
   // Public developer-services page ("List. Promote. Sell.")
   V.developers = function (u) {
@@ -1311,7 +1353,7 @@
   function coBack() { coRender(); }
   function coSuccess(msg) { $('#authTitle').textContent = 'Confirmed'; $('#authBody').innerHTML = `<div class="center" style="padding:8px 0"><div style="font-size:42px">✅</div><p style="margin:10px 0 16px">${esc(msg)}</p><button class="btn primary" onclick="CODEVAPP.closeAuth()">Done</button></div>`; }
 
-  window.CODEVAPP = { openAuth, closeAuth, doSignin, doSignup, logout, submitProperty, submitDoc, stageDoc, enterDealRoom, logDeal, onTypeChange, addItemDev, delItemDev, itemSetDev, itemSizeDev, itemCoordsDev, postQuery, txUpload, express, submitQualify, qCurrency, legalInfo, confirmCode, resendCode, togglePass, addPhotos, removePhoto, setVideoUrl, addVideo, removeVideo, forgotFromSignin, forgotStart, doForgot, doReset, resendRecovery, signupContinue, filterOpps, openLightbox, lbNext, lbPrev, lbClose, addBrochure, saveDevProfile, viewBrochure, addDevDoc, viewDevDoc, addExtra, delExtra, extraSet, addExtraFile, devTxUnit, devTxAddPay, devTxPaySet, devTxDelPay, savePricing, saveEditListing, addEditMs, editMsSet, delEditMs, eoiChooser, developerInterest, buyerInterest, submitEoi, cc, ccPlain, copyListingLink, devStart, devBilling, choosePlan, buyAd, openCheckout, coBilling, coApplyVoucher, coActivate, coBankTransfer, coConfirmTransfer, coPayCard, coBack, _afterAuth: null };
+  window.CODEVAPP = { openAuth, closeAuth, doSignin, doSignup, logout, submitProperty, submitDoc, stageDoc, enterDealRoom, logDeal, onTypeChange, addItemDev, delItemDev, itemSetDev, itemSizeDev, itemCoordsDev, postQuery, txUpload, express, submitQualify, qCurrency, legalInfo, confirmCode, resendCode, togglePass, addPhotos, removePhoto, setVideoUrl, addVideo, removeVideo, forgotFromSignin, forgotStart, doForgot, doReset, resendRecovery, signupContinue, filterOpps, openLightbox, lbNext, lbPrev, lbClose, addBrochure, saveDevProfile, viewBrochure, addDevDoc, viewDevDoc, addExtra, delExtra, extraSet, addExtraFile, devTxUnit, devTxAddPay, devTxPaySet, devTxDelPay, savePricing, saveEditListing, addEditMs, editMsSet, delEditMs, eoiChooser, developerInterest, buyerInterest, submitEoi, cc, ccPlain, copyListingLink, devStart, devBilling, choosePlan, buyAd, openCheckout, coBilling, coApplyVoucher, coActivate, coBankTransfer, coConfirmTransfer, coPayCard, coBack, faqFilter, _afterAuth: null };
   // Session timeout → clean logout + re-login prompt (fired by the data layer on an expired JWT).
   window.addEventListener('codev:session-expired', () => {
     renderAuthArea();

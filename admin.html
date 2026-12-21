@@ -62,7 +62,7 @@
 <div class="toast" id="toast"></div>
 <div class="modal-bg" id="modal"><div class="modal wide"><div class="spread" style="margin-bottom:14px"><h3 id="mTitle" style="margin:0">Edit</h3><button class="btn ghost sm" onclick="ADMIN.closeModal()">✕</button></div><div id="mBody"></div></div></div>
 
-<script src="data.js?v=52"></script>
+<script src="data.js?v=53"></script>
 <script>
 (function(){
   const { CFG, auth, db, fmtN, grp, parseN, esc } = window.CODEV;
@@ -154,7 +154,7 @@
   function renderTabs(){ const tabs=[];
     if(isFullAdmin()){ tabs.push(['properties','Developments']); }
     if(canLegal()){ tabs.push(['legal','Legal review']); }
-    if(isFullAdmin()){ tabs.push(['earnings','Transactions &amp; Earnings'],['investors','Investors'],['accounts','Accounts'],['orders','Orders'],['capitalcity','Capital City'],['reel','Reel photos']); if(can('manage_admins')) tabs.push(['admins','Admins &amp; roles']); }
+    if(isFullAdmin()){ tabs.push(['earnings','Transactions &amp; Earnings'],['investors','Investors'],['accounts','Accounts'],['orders','Orders'],['capitalcity','Capital City'],['reel','Reel photos']); if(can('manage_admins')) tabs.push(['faq','Help Center'],['admins','Admins &amp; roles']); }
     if(can('verify_accounts')) tabs.push(['applications','Applications']);
     if(!tabs.length) tabs.push(['legal','Legal review']);
     if(!tabs.some(x=>x[0]===curTab)) curTab=tabs[0][0];
@@ -167,6 +167,7 @@
     if(t==='orders'){ $('#panel').innerHTML='<div class="card pad muted">Loading orders…</div>'; loadOrders(); return; }
     if(t==='capitalcity'){ $('#panel').innerHTML='<div class="card pad muted">Loading Capital City…</div>'; loadCapitalCity(); return; }
     if(t==='reel'){ $('#panel').innerHTML='<div class="card pad muted">Loading reel photos…</div>'; loadReel(); return; }
+    if(t==='faq'){ $('#panel').innerHTML='<div class="card pad muted">Loading Help Center…</div>'; loadFaq(); return; }
     if(t==='legal'){ loadLegal(); return; }
     $('#panel').innerHTML = t==='admins'?adminsPanel():(t==='accounts'?accountsPanel():propertiesPanel()); }
 
@@ -1046,7 +1047,71 @@
   }
   async function delReelPhoto(id){ try{ await db.reel.remove(id); toast('Removed from reel'); }catch(e){ toast((e&&e.message)||'Could not remove'); } loadReel(); }
 
-  window.ADMIN={login,lock,tab,setStatus,setSold,copyRef,copyLink,orderFilter,orderStatus,addReelPhoto,delReelPhoto,onTypeChange,addItem,delItem,itemSet,itemSize,reviewDoc,uploadDoc,revokeAccess,reinstateAccess,dealLog,openQueries,postCounselQuery,resolveQuery,openReport,issueReport,openTx,createTx,setTxStatus,txAttach,completeTx,txSetUnit,txAddPay,txPaySet,txDelPay,admAccess,delProp,editProp,saveProp,newProp,createProp,itemCoords,reviewQ,saveQ,saveFx,addMs,delMs,msSet,addPay,delPay,paySet,addPhotos,delImg,makeCover,addAcc,saveAcc,editAcctEmail,saveAcctEmail,setRole,toggleStatus,setAcctStatus,delAcc,viewDev,openDevFile,openDevExtra,editDev,saveDev,devDoc,devDocView,devDocClear,devExtraAdd,devExtraDel,devExtraFile,devExtraView,closeModal,forgot,backToLogin,forgotSend,forgotReset,
+  // ---------- HELP CENTER / FAQ (admin-tunable content for the public #/faq page) ----------
+  let FAQW=null;   // working copy
+  const faqClone=(d)=>JSON.parse(JSON.stringify(d));
+  const faqSlug=(s)=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||('cat-'+Date.now().toString(36));
+  async function loadFaq(){
+    try{ FAQW=await db.settings.getFaq(); }catch(e){ FAQW=null; }
+    if(!FAQW||!FAQW.length) FAQW=faqClone(CFG.FAQ_DEFAULT||[]);
+    $('#panel').innerHTML=faqPanel();
+  }
+  function faqSync(){ if(!FAQW) return;
+    document.querySelectorAll('#faqEditor [data-ci]').forEach(el=>{ const ci=+el.dataset.ci, f=el.dataset.f; if(!FAQW[ci]) return;
+      if(f==='ct') FAQW[ci].t=el.value;
+      else if(f==='cs') FAQW[ci].sub=el.value;
+      else if(f==='q'){ const qi=+el.dataset.qi; if(FAQW[ci].qa[qi]) FAQW[ci].qa[qi][0]=el.value; }
+      else if(f==='a'){ const qi=+el.dataset.qi; if(FAQW[ci].qa[qi]) FAQW[ci].qa[qi][1]=el.value; } }); }
+  function faqPanel(){
+    const cats=(FAQW||[]).map((c,ci)=>{
+      const qs=(c.qa||[]).map((qa,qi)=>`
+        <div class="card pad" style="background:var(--soft,#f7f5f0);margin:0 0 8px;padding:10px 12px">
+          <div class="field" style="margin:0 0 6px"><label style="font-size:11px">Question</label><input data-ci="${ci}" data-qi="${qi}" data-f="q" value="${esc(qa[0]||'')}" placeholder="Question"></div>
+          <div class="field" style="margin:0"><label style="font-size:11px">Answer <span class="muted">(HTML ok: &lt;p&gt; &lt;ul&gt;&lt;li&gt; &lt;strong&gt; &lt;a href&gt;)</span></label><textarea data-ci="${ci}" data-qi="${qi}" data-f="a" rows="3">${esc(qa[1]||'')}</textarea></div>
+          <div style="text-align:right;margin-top:4px"><button class="btn ghost sm danger" type="button" onclick="ADMIN.faqDelQ(${ci},${qi})">✕ Remove question</button></div>
+        </div>`).join('');
+      return `<div class="card pad" style="margin-bottom:14px">
+        <div class="spread" style="gap:8px;margin-bottom:6px;align-items:flex-end">
+          <div class="field" style="flex:1;margin:0"><label>Category title</label><input data-ci="${ci}" data-f="ct" value="${esc(c.t||'')}" style="font-weight:700" placeholder="Category title"></div>
+          <button class="btn ghost sm danger" type="button" onclick="ADMIN.faqDelCat(${ci})">🗑 Delete</button>
+        </div>
+        <div class="field" style="margin:0 0 6px"><label>Subtitle (optional)</label><input data-ci="${ci}" data-f="cs" value="${esc(c.sub||'')}" placeholder="Short subtitle"></div>
+        <div class="tiny muted" style="margin:0 0 10px">Link to this category: <code>#/faq/${esc(c.id||faqSlug(c.t))}</code></div>
+        ${qs}
+        <button class="btn sm" type="button" onclick="ADMIN.faqAddQ(${ci})">+ Add question</button>
+      </div>`;
+    }).join('');
+    return `<div id="faqEditor">
+      <div class="spread" style="margin-bottom:6px"><h3 style="margin:0;font-size:18px">Help Center (FAQ)</h3><span class="badge role">Super admin</span></div>
+      <p class="small muted" style="margin:0 0 14px">Edit the public FAQ shown at <code>#/faq</code> on the site. Answers accept simple HTML. Changes go live for every visitor as soon as you save.</p>
+      ${cats}
+      <div class="row" style="gap:8px;margin:12px 0 6px;flex-wrap:wrap">
+        <button class="btn" type="button" onclick="ADMIN.faqAddCat()">+ Add category</button>
+        <button class="btn ghost" type="button" onclick="ADMIN.faqRestore()">↺ Restore default content</button>
+        <button class="btn primary" id="faqSaveBtn" type="button" onclick="ADMIN.faqSave()">Save &amp; publish</button>
+      </div>
+      <p class="tiny muted">Tip: the public page has its own live search; deep-link to any category with <code>#/faq/&lt;id&gt;</code>.</p>
+    </div>`;
+  }
+  function faqAddQ(ci){ faqSync(); if(FAQW[ci]){ (FAQW[ci].qa=FAQW[ci].qa||[]).push(['New question','<p>Answer…</p>']); $('#panel').innerHTML=faqPanel(); } }
+  function faqDelQ(ci,qi){ faqSync(); if(FAQW[ci]&&FAQW[ci].qa){ FAQW[ci].qa.splice(qi,1); $('#panel').innerHTML=faqPanel(); } }
+  function faqAddCat(){ faqSync(); FAQW.push({ id:'cat-'+Date.now().toString(36), t:'New category', sub:'', qa:[['New question','<p>Answer…</p>']] }); $('#panel').innerHTML=faqPanel(); setTimeout(()=>{ const p=$('#panel'); if(p) p.scrollTop=p.scrollHeight; window.scrollTo(0,document.body.scrollHeight); },30); }
+  function faqDelCat(ci){ faqSync(); if(FAQW.length<=1){ toast('Keep at least one category.'); return; } FAQW.splice(ci,1); $('#panel').innerHTML=faqPanel(); }
+  function faqRestore(){ FAQW=faqClone(CFG.FAQ_DEFAULT||[]); $('#panel').innerHTML=faqPanel(); toast('Default content restored — remember to Save & publish.'); }
+  async function faqSave(){ faqSync();
+    const btn=$('#faqSaveBtn'); if(btn){ btn.disabled=true; btn.textContent='Saving…'; }
+    // tidy: ensure ids, drop blank questions, drop empty categories
+    const seen={}; const clean=[];
+    (FAQW||[]).forEach(c=>{ const t=(c.t||'').trim(); if(!t) return;
+      let id=(c.id||'').trim()||faqSlug(t); while(seen[id]) id=id+'-2'; seen[id]=1;
+      const qa=(c.qa||[]).filter(x=>x&&(x[0]||'').trim()).map(x=>[String(x[0]).trim(),String(x[1]||'').trim()]);
+      if(qa.length) clean.push({ id, t, sub:(c.sub||'').trim(), qa }); });
+    if(!clean.length){ toast('Add at least one category with a question before saving.'); if(btn){ btn.disabled=false; btn.textContent='Save & publish'; } return; }
+    try{ await db.settings.setFaq(clean); FAQW=clean; toast('Help Center saved — the FAQ is now live for all visitors.'); $('#panel').innerHTML=faqPanel(); }
+    catch(err){ const m=(err&&err.message)||''; if(/platform_settings|relation|does not exist|42P01|schema cache|\(40[0-4]\)/i.test(m)) toast('FAQ storage needs a one-time setup — run PLATFORM-SETTINGS.sql in Supabase.'); else toast(m||'Save failed'); if(btn){ btn.disabled=false; btn.textContent='Save & publish'; } }
+  }
+
+  window.ADMIN={login,lock,tab,setStatus,setSold,copyRef,copyLink,orderFilter,orderStatus,addReelPhoto,delReelPhoto,loadFaq,faqAddQ,faqDelQ,faqAddCat,faqDelCat,faqRestore,faqSave,onTypeChange,addItem,delItem,itemSet,itemSize,reviewDoc,uploadDoc,revokeAccess,reinstateAccess,dealLog,openQueries,postCounselQuery,resolveQuery,openReport,issueReport,openTx,createTx,setTxStatus,txAttach,completeTx,txSetUnit,txAddPay,txPaySet,txDelPay,admAccess,delProp,editProp,saveProp,newProp,createProp,itemCoords,reviewQ,saveQ,saveFx,addMs,delMs,msSet,addPay,delPay,paySet,addPhotos,delImg,makeCover,addAcc,saveAcc,editAcctEmail,saveAcctEmail,setRole,toggleStatus,setAcctStatus,delAcc,viewDev,openDevFile,openDevExtra,editDev,saveDev,devDoc,devDocView,devDocClear,devExtraAdd,devExtraDel,devExtraFile,devExtraView,closeModal,forgot,backToLogin,forgotSend,forgotReset,
     addAdmin,admTab,saveAdmin,editRights,saveRights,revokeAdmin,applyPreset,filterProps,
     loadApplications,reviewEoi,eoiFilter,saveEoi,copyInvite,
     loadCapitalCity,ccResFilter,ccResStatus,ccEstPhoto,ccEstPhotoClear,ccSyncNow,ccEstSearch,refreshEarnings};

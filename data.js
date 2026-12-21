@@ -142,6 +142,90 @@ window.CODEV = (function () {
     CURRENCIES: ['USD', 'NGN', 'GBP'],
     CURRENCY_SYMBOLS: { USD: '$', NGN: '₦', GBP: '£' },
     FX_DEFAULT: { USD: 1, NGN: 1600, GBP: 0.79 },
+    // Default Help Center / FAQ content. Super-admin can override it (stored in
+    // platform_settings key 'faq'); the public #/faq page falls back to this.
+    FAQ_DEFAULT: [
+      { id: 'getting-started', t: 'Getting Started', sub: 'New to CoDevProperty? Start here.', qa: [
+        [`What is CoDevProperty?`, `<p>CoDevProperty is a property co-development platform that brings three groups together around carefully selected opportunities in Nigeria: <strong>buyers and co-developers</strong> who want to own or invest, <strong>vetted developers</strong> who deliver projects, and <strong>capital</strong> that is structured and released responsibly. Rather than a plain listings board, it is a managed model with verification, documentation and clear information at every step.</p>`],
+        [`Is it free to create an account?`, `<p>Yes. Creating an account and browsing verified opportunities is free. You only pay when you choose to reserve a plot or unit, participate in a project, or — if you are a developer — subscribe to a listing or advertising plan.</p>`],
+        [`Who is CoDevProperty for?`, `<ul><li><strong>Individuals</strong> who want to own property or invest a structured amount.</li><li><strong>Diaspora buyers</strong> investing in Nigeria from abroad.</li><li><strong>Developers</strong> who want to list projects and raise structured, milestone-governed capital.</li></ul>`],
+        [`How do I get started?`, `<ol><li>Create your free account and confirm your email.</li><li>Browse verified listings and Capital City estates.</li><li>Open the Deal Room on anything you like to see the full plan.</li><li>Reserve or participate when you are ready — after your own due diligence.</li></ol>`],
+        [`What do I need to create an account?`, `<p>Just your name, a valid email address and a phone number — confirm your email and you're in. Browsing is free from there. You only provide identity and verification details later, when you choose to reserve, participate or list a project.</p>`],
+        [`Do I need to be in Nigeria to use CoDevProperty?`, `<p>No. The platform is built for both local and diaspora users. You can browse, qualify, reserve and track a project from anywhere, and pay by card or transfer.</p>`],
+      ]},
+      { id: 'how-it-works', t: 'How Co-Development Works', sub: 'The model, in plain terms.', qa: [
+        [`What is property co-development?`, `<p>Co-development means taking part in a property project alongside others, around a verified opportunity, instead of buying the whole thing outright. Buyers bring intent and participation, developers bring delivery capability, and capital is structured and governed. CoDev connects and oversees all three.</p>`],
+        [`How is this different from buying off-plan or a normal listing?`, `<ul><li><strong>Verified first:</strong> opportunities are checked before you ever see them.</li><li><strong>Ring-fenced:</strong> each project sits in its own company (an SPV).</li><li><strong>Milestone-governed:</strong> capital moves as verified work is completed.</li><li><strong>Transparent:</strong> documentation and progress live in one place.</li></ul>`],
+        [`What is an SPV, and why does each project have one?`, `<p>An SPV (Special Purpose Vehicle) is a separate company created for a single project. Keeping each development in its own SPV <strong>ring-fences</strong> it, so one project's funds and obligations are kept apart from another's. It is a standard structure serious capital expects.</p>`],
+        [`What does "milestone-based funding" mean?`, `<p>Instead of releasing all funds up front, money is released in tranches as independently verified construction or development milestones are reached — typically through an escrow arrangement with a trustee. Capital moves with the work, not ahead of it.</p>`],
+        [`What is the Deal Room?`, `<p>The Deal Room is where a qualified participant can unlock the fuller picture of a project — the plan, documentation and terms — so you can make an informed decision before committing.</p>`],
+        [`Does CoDevProperty build the properties itself?`, `<p>No. Vetted developers deliver the projects. CoDev's role is to connect the parties, structure and verify the opportunity, and provide oversight and transparency around it.</p>`],
+      ]},
+      { id: 'buyers', t: 'For Buyers & Co-Developers', sub: 'Browsing, reserving and participating.', qa: [
+        [`How do I browse available opportunities?`, `<p>From your dashboard you can browse verified listings and Capital City estates. Each one shows its key details, documentation status and, where available, a progress view. Use filters to narrow by location, type or stage.</p>`],
+        [`Can I participate with less than the full price?`, `<p>Where a project is structured for participation, you may be able to enter from a defined share rather than the full purchase price, and grow with the project milestone by milestone. The available structure is shown on each opportunity.</p>`],
+        [`How do I reserve a plot or unit?`, `<p>Open the opportunity, review the documents in the Deal Room, then use <strong>Reserve</strong> to begin. You'll confirm your details, agree the terms, and complete payment by card, transfer or voucher. Your reservation and documents are saved to your account.</p>`],
+        [`What happens after I reserve?`, `<ul><li>Your allocation and agreement are recorded.</li><li>You receive the relevant documentation for your stage.</li><li>You can track progress and any milestone updates from your account.</li></ul>`],
+        [`Can I track a project's progress?`, `<p>Yes. Where a project publishes progress, you can follow milestone updates and movements from your dashboard — part of CoDev's transparency standard.</p>`],
+        [`What documents will I receive?`, `<p>This depends on the opportunity and stage, and may include your reservation/allocation record, the participation or sale agreement, and relevant title documentation. Always have your own lawyer review any document before you rely on it.</p>`],
+        [`What should I prepare as a buyer?`, `<ul><li>A valid means of identification.</li><li>Your current contact details.</li><li>Clarity on your budget and your objective.</li><li>Your own lawyer and a registered surveyor for independent checks.</li></ul><p>You don't need any of this to browse — only when you decide to reserve or participate.</p>`],
+      ]},
+      { id: 'developers', t: 'For Developers', sub: 'List a project and raise structured capital.', qa: [
+        [`How do I list a project on CoDevProperty?`, `<p>Create a developer account and submit your project for review. You'll provide project details and documentation; the CoDev team verifies before anything is published. Once approved and assigned, your listing goes live to co-developers.</p>`],
+        [`What subscription and advertising plans are available?`, `<p>Developers can choose a subscription to list projects and optional advertising to increase visibility. Plans and what each includes are shown on the Developers page, and can be paid by card, transfer or voucher.</p>`],
+        [`Is there a commission or fee?`, `<p>Listing, subscription and any success-based commission are set out in your developer agreement and shown before you commit. There are no hidden charges — you see what applies up front.</p>`],
+        [`What verification do you require from developers?`, `<p>Verification typically covers your identity and company details, project documentation, and independent legal and technical due diligence on the opportunity itself. This protects co-developers and your own credibility.</p>`],
+        [`How does funding reach me as a developer?`, `<p>Through milestone tranches governed by escrow — funds are released as verified work is completed, rather than all at once. This builds trust with co-developers and a verifiable delivery record for you.</p>`],
+        [`Can I advertise my project?`, `<p>Yes. Alongside your listing you can take up advertising placements to reach more serious co-developers. Options and pricing are on the Developers page.</p>`],
+        [`What documents do I submit to list a project?`, `<p>Typically your company details, the project documentation (plans and scope), evidence of title and any approvals, and information about your team and delivery record. The CoDev team confirms exactly what's required during review before your listing goes live.</p>`],
+      ]},
+      { id: 'capital-city', t: 'Capital City Estates', sub: 'Verified land estates you can reserve on CoDev.', qa: [
+        [`What is Capital City Estates?`, `<p>Capital City Estates is a collection of verified land estates across Nigeria that you can browse and reserve directly on CoDevProperty. Allocation and title handling are coordinated for you.</p>`],
+        [`How do I reserve a Capital City plot?`, `<p>Open the estate, review its details, and use <strong>Reserve</strong> — the process is the same as any other opportunity on CoDev, and your reservation is credited and recorded in your account.</p>`],
+        [`How often are the estate listings updated?`, `<p>The Capital City catalogue is synchronised regularly, so estates are kept current as they are added or removed. Availability shown is confirmed at the point you reserve.</p>`],
+        [`Who handles allocation and title for Capital City plots?`, `<p>Allocation and title documentation are coordinated for you as part of the process. As always, you are encouraged to confirm the documents independently with your own lawyer and surveyor.</p>`],
+        [`Are the estate images the actual properties?`, `<p>Estate imagery reflects the source estate. Treat photos as illustrative of the estate rather than a guarantee of a specific plot's exact condition, and verify boundaries on site or via survey before you commit.</p>`],
+      ]},
+      { id: 'payments', t: 'Payments, Fees & Refunds', sub: 'How you pay, and what to expect.', qa: [
+        [`How do I pay on CoDevProperty?`, `<p>You can pay by <strong>card</strong> (processed securely through Paystack), by <strong>bank transfer</strong>, or with a <strong>voucher</strong> where one applies. The available methods are shown at checkout.</p>`],
+        [`Is my payment secure?`, `<p>Card payments are handled by Paystack, a regulated payment processor — CoDev does not store your card details. Project funds, where applicable, are governed by escrow and released against verified milestones.</p>`],
+        [`Can I pay in stages or by milestone?`, `<p>Where an opportunity is structured that way, yes — participation and project funding can follow milestones. The structure available is shown on each opportunity.</p>`],
+        [`What are the fees?`, `<p>Any applicable fees — for a reservation, a developer subscription, or advertising — are shown before you confirm. You always see the amount and what it's for up front.</p>`],
+        [`What is the refund policy?`, `<p>Whether and how a payment can be refunded depends on the opportunity, the stage, and the terms you agreed. Review the specific terms before you pay, and reach out to support with any questions. Note that participation is an investment, not a guaranteed-return product.</p>`],
+        [`Will I get a receipt or record?`, `<p>Yes. Your payments, reservations and documents are recorded in your account for your reference.</p>`],
+      ]},
+      { id: 'security', t: 'Verification, Security & Your Protection', sub: 'How opportunities and funds are safeguarded.', qa: [
+        [`How do you verify opportunities before listing them?`, `<p>Opportunities are reviewed and admin-verified before they reach you, supported by independent legal and technical assurance on the project and its documentation.</p>`],
+        [`What are "assurance documents"?`, `<p>Assurance documents are the key documents for a listing — reviewed by a legal partner before the listing is published, so that what you see has been checked rather than simply asserted.</p>`],
+        [`How is my money protected?`, `<p>Through layered structure: a <strong>per-project SPV</strong> ring-fences each development, <strong>escrow with a trustee</strong> holds and releases funds, funds move only against <strong>verified milestones</strong>, and progress is visible to participants.</p>`],
+        [`What stops a developer from misusing funds?`, `<p>Because funding is milestone-governed through escrow, money is released only as independently verified work is completed — not handed over in a lump sum — with oversight throughout.</p>`],
+        [`Is my personal information kept safe?`, `<p>CoDev collects only what it needs to operate your account and your transactions, and handles it with standard protections. Never share your password, and contact support if you notice anything unusual on your account.</p>`],
+        [`Can I verify things independently?`, `<p>Absolutely — and we encourage it. Engage your own Nigerian property lawyer and a registered surveyor, and confirm title, survey and approvals yourself. Independent checks are a feature of doing this properly, not a sign of mistrust.</p>`],
+      ]},
+      { id: 'diaspora', t: 'Buying from the Diaspora', sub: 'Investing in Nigerian property from abroad.', qa: [
+        [`Can I invest from outside Nigeria?`, `<p>Yes. CoDev is designed so you can browse, qualify, reserve, pay and track a project entirely from abroad.</p>`],
+        [`How do I pay from abroad?`, `<p>By card through Paystack, and by other methods shown at checkout. You'll receive records of every payment in your account.</p>`],
+        [`How do I inspect a property remotely?`, `<p>Rely on documented inspections and the progress reporting available on the project, and arrange an independent local inspection or survey where you want added assurance.</p>`],
+        [`How do I protect myself buying from abroad?`, `<ul><li>Appoint independent representation you trust.</li><li>Verify the title <em>before</em> you pay.</li><li>Keep payments controlled and in writing.</li><li>Insist on regular progress reporting.</li></ul><p>Distance is a reason for more diligence, not less.</p>`],
+        [`Can someone represent me locally?`, `<p>Yes — appointing your own independent representative (for inspections, documentation and sign-off) is a sensible step, and keeps you in control of the process.</p>`],
+      ]},
+      { id: 'legal', t: 'Risk, Legal & Compliance', sub: 'The honest, important part.', qa: [
+        [`Does CoDevProperty guarantee returns?`, `<p><strong>No.</strong> CoDev does not offer or guarantee any return. Property value, rental income and resale all depend on location, market conditions, costs and execution, and can go down as well as up. Be cautious of anyone — anywhere — who promises guaranteed property returns.</p>`],
+        [`What are the risks?`, `<p>Like any property investment, co-development carries real risks: market and price movement, liquidity (you may not be able to exit quickly), cost and execution risk, and regulatory or title risk. Only commit what suits your own objectives and circumstances, after independent advice.</p>`],
+        [`Under what law does this operate?`, `<p>Transactions are governed by Nigerian law, and the agreements you enter are binding. This Help Center is general information, not legal advice — obtain your own independent legal advice on any agreement.</p>`],
+        [`Do I get legal title?`, `<p>What title you receive, and when, depends on the specific project and stage. Title documentation is provided as part of the process; always confirm its adequacy for the specific land and transaction with your own lawyer.</p>`],
+        [`Should I get my own lawyer and surveyor?`, `<p>Yes — strongly recommended for every purchase. An independent property lawyer confirms the documents and their legal effect; a registered surveyor confirms the survey and boundaries. Both are worth it.</p>`],
+        [`What is a Certificate of Occupancy (C of O)?`, `<p>A C of O is one form of land title granted by the state government. It is important, but it is not the only document that matters, and its adequacy depends on the land, its history and the transaction. Confirm the title position for any specific listing with a proper title search.</p>`],
+        [`Is CoDevProperty a bank or a guaranteed-savings scheme?`, `<p>No. CoDevProperty is a property co-development platform — not a bank, a deposit-taking institution, or a guaranteed-return or "fixed ROI" scheme. You are taking part in real property projects, which carry real risk, rather than depositing money for a promised yield.</p>`],
+      ]},
+      { id: 'support', t: 'Support & Account Help', sub: 'Getting help and managing your account.', qa: [
+        [`How do I contact CoDevProperty?`, `<p>Reach us at <a href="mailto:hello@codevproperty.com">hello@codevproperty.com</a> or by message on Instagram, Facebook or TikTok at <strong>@codevproperty</strong>. We're happy to help with accounts, listings or anything you're unsure about.</p>`],
+        [`I can't log in or I forgot my password.`, `<p>Use the "Forgot password" link on the sign-in screen to reset it by email. If you still can't get in, contact support with the email on your account.</p>`],
+        [`How do I update my profile or documents?`, `<p>Open your account settings to update your contact details and documents. Developers can update project information from their developer dashboard.</p>`],
+        [`How do I report a problem or a suspicious listing?`, `<p>Contact support through the site or @codevproperty with the details, and the team will look into it. Reports help keep the platform trustworthy for everyone.</p>`],
+        [`Where can I follow CoDevProperty for updates?`, `<p>Follow <strong>@codevproperty</strong> on Instagram, Facebook and TikTok for new opportunities, education and announcements.</p>`],
+      ]},
+    ],
     PAYMENT_STATUS: ['due', 'paid'],
     // Admin role-based access control. An admin's `permissions` array grants specific rights.
     PERMISSIONS: [
@@ -541,6 +625,11 @@ window.CODEV = (function () {
         catch (e) { return Object.assign({}, CFG.FX_DEFAULT); } },
       async setFx(rates) { const body = { key: 'fx', value: rates, updated_at: nowISO() };
         return sb('/rest/v1/platform_settings?on_conflict=key', { method: 'POST', body, prefer: 'resolution=merge-duplicates,return=representation' }); },
+      // Help Center / FAQ content (public read; super-admin write). Null → the page uses CFG.FAQ_DEFAULT.
+      async getFaq() { try { const r = await sb('/rest/v1/platform_settings?key=eq.faq&select=value', { anon: true });
+        const v = r && r[0] && r[0].value; return (Array.isArray(v) && v.length) ? v : null; } catch (e) { return null; } },
+      async setFaq(data) { const body = { key: 'faq', value: data, updated_at: nowISO() };
+        return sb('/rest/v1/platform_settings?on_conflict=key', { method: 'POST', body, prefer: 'resolution=merge-duplicates,return=representation' }); },
     },
     // ---- Assurance & verification documents (see DOCUMENTS.sql) ----
     // Files live in listing_documents (RLS: owner + legal/admin only; anon denied → files
@@ -734,6 +823,8 @@ window.CODEV = (function () {
     settings: {
       async getFx() { return Object.assign({}, CFG.FX_DEFAULT, rd('codev_fx', {})); },
       async setFx(rates) { wr('codev_fx', rates); return rates; },
+      async getFaq() { const v = rd('codev_faq', null); return (Array.isArray(v) && v.length) ? v : null; },
+      async setFaq(data) { wr('codev_faq', data); return data; },
     },
     documents: {
       async listForProperty(pid) { return rd(L.docs, []).filter(d => d.propertyId === pid); },

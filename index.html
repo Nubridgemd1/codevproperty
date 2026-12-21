@@ -32,6 +32,7 @@
       <a href="#/how">How it works</a>
       <a href="#/developers">For Developers</a>
       <a href="#/list">List a property</a>
+      <a href="#/faq">FAQ</a>
     </nav>
     <div class="row" style="gap:8px" id="authArea"></div>
   </div>
@@ -58,7 +59,7 @@
       </div>
     </div>
     <div><h4 class="foot-h">Platform</h4>
-      <a class="foot-l" href="#/opportunities">Opportunities</a><a class="foot-l" href="#/estates">Capital City Estates</a><a class="foot-l" href="gallery/">Gallery</a><a class="foot-l" href="#/how">How it works</a><a class="foot-l" href="#/developers">For Developers</a><a class="foot-l" href="#/list">List a property</a></div>
+      <a class="foot-l" href="#/opportunities">Opportunities</a><a class="foot-l" href="#/estates">Capital City Estates</a><a class="foot-l" href="gallery/">Gallery</a><a class="foot-l" href="#/how">How it works</a><a class="foot-l" href="#/developers">For Developers</a><a class="foot-l" href="#/list">List a property</a><a class="foot-l" href="#/faq">FAQ / Help Center</a></div>
     <div><h4 class="foot-h">Access</h4>
       <a class="foot-l" href="#/investor">Investor</a><a class="foot-l" href="#/developer">Developer</a><a class="foot-l" href="#/list">Property owner</a></div>
     <div><h4 class="foot-h">Markets</h4>
@@ -159,10 +160,43 @@
 .opp-card .ph.skel{height:120px;border-radius:12px 12px 0 0}
 @keyframes skelsh{from{background-position:200% 0}to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.skel{animation:none}}
+/* ===== Help Center / FAQ ===== */
+.faq-search{position:relative;max-width:560px}
+.faq-search .faq-si{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.5;font-size:14px}
+.faq-search input{width:100%;font-size:15px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 16px 13px 38px;box-shadow:0 10px 26px rgba(15,34,51,.07);outline:none}
+.faq-search input:focus{border-color:var(--bronze);box-shadow:0 0 0 3px rgba(169,120,47,.18)}
+.faq-railwrap{position:sticky;top:61px;z-index:40;background:rgba(255,255,255,.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.faq-rail{display:flex;gap:8px;overflow-x:auto;padding:11px 22px;scrollbar-width:none}
+.faq-rail::-webkit-scrollbar{display:none}
+.faq-chip{flex:none;font-size:13px;font-weight:600;color:var(--ink2);background:var(--soft);border:1px solid var(--line);padding:7px 13px;border-radius:999px;white-space:nowrap;transition:.15s}
+.faq-chip:hover{color:var(--navy);border-color:var(--bronze)}
+.faq-count{color:var(--ink2);font-size:13.5px;margin:0 0 14px}
+.faq-count b{color:var(--navy)}
+.faq-cat{padding-top:18px;scroll-margin-top:120px}
+.faq-cat-h{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--bronze);padding-bottom:6px;margin-bottom:3px}
+.faq-no{font-family:'Fraunces',serif;font-weight:700;color:var(--bronze);font-size:16px}
+.faq-cat-h h2{font-family:'Fraunces',serif;font-weight:600;font-size:20px;color:var(--navy);margin:0}
+.faq-sub{color:var(--ink2);font-size:13.5px;margin:5px 0 12px}
+.faq-qa{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:9px;overflow:hidden;transition:border-color .15s}
+.faq-qa[open]{border-color:rgba(169,120,47,.5)}
+.faq-qa summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:11px;padding:15px;font-size:15px;font-weight:600;color:var(--navy)}
+.faq-qa summary::-webkit-details-marker{display:none}
+.faq-qm{flex:none;width:24px;height:24px;border-radius:6px;background:var(--soft);color:var(--bronze);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.faq-qt{flex:1;min-width:0}
+.faq-chev{flex:none;color:var(--ink2);transition:transform .2s;font-size:17px;line-height:1}
+.faq-qa[open] .faq-chev{transform:rotate(180deg)}
+.faq-a{padding:0 16px 16px 50px;color:var(--ink);font-size:14.5px;line-height:1.6}
+.faq-a p{margin:.1em 0 .6em}.faq-a p:last-child{margin-bottom:0}
+.faq-a ul,.faq-a ol{margin:.1em 0 .6em;padding-left:1.1em}.faq-a li{margin:.2em 0}
+.faq-a strong{color:var(--navy)}
+.faq-none{text-align:center;color:var(--ink2);padding:30px 0}
+.faq-note{margin:26px 0 6px;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--bronze);border-radius:10px;padding:14px 16px;font-size:13.5px;color:var(--ink);line-height:1.55}
+.faq-note b{color:var(--navy)}
+@media(max-width:560px){.faq-a{padding-left:16px}.faq-railwrap{position:static}}
 </style>
 
-<script src="data.js?v=52"></script>
+<script src="data.js?v=53"></script>
 <script src="capitalcity.js?v=13"></script>
-<script src="app.js?v=54"></script>
+<script src="app.js?v=55"></script>
 </body>
 </html>
