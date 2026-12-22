@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Merry Christmas from CoDev</title>
+<meta name="description" content="A festive thank-you from CoDev Property — unwrap the gifts of co-developing, owning and building property together in 2027.">
+<meta name="theme-color" content="#0f2233">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CoDev Property">
+<meta property="og:title" content="Merry Christmas from CoDev Property 🎄">
+<meta property="og:description" content="A little something for the people building wealth through property with us. Tap to unwrap.">
+<meta property="og:url" content="https://codevproperty.com/christmas/">
+<meta property="og:image" content="https://codevproperty.com/christmas/share-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Merry Christmas from CoDev Property 🎄">
+<meta name="twitter:description" content="A little something for the people building wealth through property with us.">
+<meta name="twitter:image" content="https://codevproperty.com/christmas/share-card.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Great+Vibes&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --bg:#0b1f33; --ink:#eef3f9; --muted:#a7bdd1;
+    --navy:#0f2233; --navy2:#17334d; --card:#13304a;
+    --gold:#d2a556; --gold2:#b5892f; --bronze:#c79a4f; --green:#2f7d5b;
+    --line:rgba(199,154,79,.22); --shadow:0 24px 60px rgba(0,0,0,.5);
+    --disp:'Fraunces',Georgia,serif; --script:'Great Vibes',cursive; --body:'Inter',system-ui,sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;overflow-x:hidden}
+  body{background:radial-gradient(120% 90% at 50% -8%,#1a3c5a 0%,var(--bg) 52%,#06121f 100%);color:var(--ink);
+    font-family:var(--body);line-height:1.6;overflow-x:hidden;
+    padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+    -webkit-text-size-adjust:100%}
+  #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;
+    padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+  .eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:600}
+  header{text-align:center;padding-block:48px 24px}
+  /* CoDev logo badge */
+  .logo-badge{display:inline-flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:14px 22px;box-shadow:var(--shadow)}
+  .logo-badge .cm{width:40px;height:40px;border:1.8px solid var(--bronze);border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:700;color:var(--navy);font-size:22px}
+  .logo-badge .wm{text-align:left;line-height:1}
+  .logo-badge .wm b{font-family:var(--disp);color:var(--navy);font-size:22px;display:block;line-height:1}
+  .logo-badge .wm small{font-size:9.5px;letter-spacing:1.6px;color:var(--bronze);text-transform:uppercase;font-weight:600;display:block;margin-top:3px}
+  .greet{font-family:var(--script);color:var(--gold);font-size:clamp(40px,11vw,94px);line-height:.95;margin:22px 0 2px;max-width:100%;overflow-wrap:break-word;text-shadow:0 2px 30px rgba(210,165,86,.28)}
+  h1{font-family:var(--disp);font-weight:500;font-size:clamp(21px,4.4vw,32px);margin:6px 0 14px;text-wrap:balance}
+  .lede{max-width:58ch;margin:0 auto;color:var(--muted);font-size:16.5px}
+  .snowline{margin:26px auto 0;max-width:260px;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+  section{padding-block:24px}
+  .sec-h{text-align:center;margin-bottom:8px}
+  .sec-h h2{font-family:var(--disp);font-weight:500;font-size:clamp(20px,3.4vw,27px);margin:6px 0 4px}
+  .sec-h p{color:var(--muted);margin:0;font-size:15px}
+  .gifts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px}
+  @media(max-width:760px){.gifts{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:430px){.gifts{grid-template-columns:1fr}}
+  .gift{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 15px 20px;min-height:198px;cursor:pointer;text-align:center;transition:transform .35s cubic-bezier(.2,.8,.3,1),box-shadow .35s;display:flex;flex-direction:column;align-items:center;overflow:hidden;-webkit-tap-highlight-color:transparent;color:inherit;font-family:inherit;width:100%}
+  .gift:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+  .gift:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  .box{position:relative;width:76px;height:66px;margin:8px auto 10px;transition:transform .4s}
+  .box .base{position:absolute;bottom:0;left:3px;right:3px;height:44px;border-radius:7px;background:linear-gradient(160deg,#e3b954,#b5892f)}
+  .box .ribv{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:12px;height:44px;background:var(--navy)}
+  .box .lid{position:absolute;top:8px;left:0;right:0;height:20px;border-radius:6px;background:linear-gradient(160deg,#eac46a,#c99a2a);transition:transform .5s cubic-bezier(.3,1.4,.4,1),opacity .4s}
+  .box .lid:after{content:"";position:absolute;left:50%;top:-11px;transform:translateX(-50%);width:26px;height:16px;border:5px solid #e3b954;border-radius:50% 50% 0 0;border-bottom:none}
+  .box .bow{position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:12px;height:12px;border-radius:50%;background:var(--navy)}
+  .gift .tag{font-size:12.5px;color:var(--muted);transition:opacity .3s}
+  .gift .note{position:absolute;inset:0;padding:18px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;opacity:0;transform:translateY(8px);transition:opacity .45s .15s,transform .45s .15s;pointer-events:none}
+  .gift .note .t{font-family:var(--disp);font-size:16.5px;color:var(--gold);line-height:1.25;text-wrap:balance}
+  .gift .note .d{font-size:13px;color:var(--ink);opacity:.92}
+  .gift.open .box{transform:translateY(-4px) scale(.9);opacity:0}
+  .gift.open .box .lid{transform:translateY(-26px) rotate(-12deg);opacity:0}
+  .gift.open .tag{opacity:0}
+  .gift.open .note{opacity:1;transform:none}
+  .hint{text-align:center;color:var(--muted);font-size:13px;margin-top:16px;transition:opacity .4s}
+  .recap{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,0));border:1px solid var(--line);border-radius:20px;padding:28px 22px;text-align:center;margin-top:10px}
+  .recap h2{font-family:var(--disp);font-weight:500;font-size:clamp(20px,3.4vw,26px);margin:0 0 10px}
+  .recap p{color:var(--muted);max-width:62ch;margin:0 auto}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+  .chip{font-size:12.5px;border:1px solid var(--line);border-radius:30px;padding:5px 13px;color:var(--ink);background:rgba(199,154,79,.08)}
+  .finale{text-align:center;padding-block:14px 8px;opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s}
+  .finale.show{opacity:1;transform:none}
+  .finale .big{font-family:var(--script);color:var(--gold);font-size:clamp(34px,7vw,54px);line-height:1;margin:0 0 6px}
+  .finale p{color:var(--muted);margin:0 auto 20px;max-width:56ch}
+  .cta{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1b1405;font-weight:600;text-decoration:none;padding:13px 26px;border-radius:40px;font-size:15.5px;box-shadow:0 14px 30px rgba(210,165,86,.26);transition:transform .2s}
+  .cta:active{transform:translateY(1px)}
+  .sign{margin-top:22px;color:var(--muted);font-size:14px}.sign b{color:var(--ink)}
+  .share{text-align:center;padding-block:10px 40px}
+  .share .lbl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+  .share .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .sbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;padding:11px 16px;border-radius:30px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s,border-color .15s}
+  .sbtn:active{transform:translateY(1px)}
+  .sbtn:hover{border-color:var(--gold)}
+  .sbtn svg{width:18px;height:18px;flex:none}
+  .sbtn.wa svg{fill:#25d366} .sbtn.wa{border-color:rgba(37,211,102,.45)}
+  .sbtn.fb svg{fill:#1877f2} .sbtn.x svg{fill:#fff} .sbtn.in svg{fill:#0a66c2} .sbtn.tg svg{fill:#2aabee}
+  .sbtn.copied{border-color:var(--gold);color:var(--gold)}
+  .sbtn.native{background:linear-gradient(135deg,rgba(210,165,86,.22),rgba(181,137,47,.12));border-color:var(--gold)}
+  footer{border-top:1px solid var(--line);text-align:center;padding-block:20px 34px;color:var(--muted);font-size:13px}
+  footer a{color:var(--gold);text-decoration:none}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="wrap">
+  <header>
+    <div class="logo-badge">
+      <span class="cm">C</span>
+      <span class="wm"><b>CoDev</b><small>Property Co-Development</small></span>
+    </div>
+    <div class="greet">Merry Christmas</div>
+    <div class="eyebrow">&amp; a prosperous new year</div>
+    <h1>Thank you for building with us this year.</h1>
+    <p class="lede">To every investor, developer and partner who co-developed, reserved and dreamed with us in 2026 — your trust is the greatest gift of all. Here’s a little something from the CoDev family.</p>
+    <div class="snowline"></div>
+  </header>
+
+  <section>
+    <div class="sec-h">
+      <span class="eyebrow">Under the tree</span>
+      <h2>Unwrap a little something</h2>
+      <p>Tap each gift — a few of the ways we help you build wealth through property.</p>
+    </div>
+    <div class="gifts" id="gifts">
+      <button type="button" class="gift" aria-label="Open gift: Co-develop property">
+        <div class="box"><span class="lid"></span><span class="bow"></span><span class="base"></span><span class="ribv"></span></div>
+        <div class="tag">A gift of ownership</div>
+        <div class="note"><div class="t">Own property, together</div><div class="d">Browse verified co-development projects and reserve your stake — from land to finished homes.</div></div>
+      </button>
+      <button type="button" class="gift" aria-label="Open gift: Verified & assured">
+        <div class="box"><span class="lid"></span><span class="bow"></span><span class="base"></span><span class="ribv"></span></div>
+        <div class="tag">A gift of peace of mind</div>
+        <div class="note"><div class="t">Verified, with assurance built in</div><div class="d">Vetted developers and legal-partner-reviewed documents, so you invest with confidence.</div></div>
+      </button>
+      <button type="button" class="gift" aria-label="Open gift: Capital City Estates">
+        <div class="box"><span class="lid"></span><span class="bow"></span><span class="base"></span><span class="ribv"></span></div>
+        <div class="tag">A gift of good ground</div>
+        <div class="note"><div class="t">Land you can trust</div><div class="d">Secured plots and estates across Nigeria — reserve, pay securely and track your journey.</div></div>
+      </button>
+      <button type="button" class="gift" aria-label="Open gift: For developers">
+        <div class="box"><span class="lid"></span><span class="bow"></span><span class="base"></span><span class="ribv"></span></div>
+        <div class="tag">A gift for builders</div>
+        <div class="note"><div class="t">Grow your projects</div><div class="d">List, reach serious buyers and raise co-development capital — with subscriptions &amp; advertising to match.</div></div>
+      </button>
+    </div>
+    <div class="hint" id="hint">✦ Tap a gift to open it</div>
+  </section>
+
+  <section>
+    <div class="recap">
+      <span class="eyebrow">A year of building together</span>
+      <h2>From a plot of land to a place called home</h2>
+      <p>This year, co-developers reserved land, funded projects and watched estates rise — backed by verified developers, assurance documents and secure payments. Whatever you’re building next, we’d love to help you build it on solid ground.</p>
+      <div class="chips">
+        <span class="chip">Co-development marketplace</span><span class="chip">Verified developers</span><span class="chip">Assurance documents</span><span class="chip">Capital City Estates</span><span class="chip">Secure payments</span><span class="chip">Nationwide listings</span><span class="chip">For developers</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="finale" id="finale">
+    <div class="big">Here’s to 2027</div>
+    <p>May the new year bring you growth, good returns and keys to doors you’ve been dreaming of. When you’re ready to build, we’re ready too.</p>
+    <a class="cta" href="https://codevproperty.com" target="_blank" rel="noopener">Start your property journey → codevproperty.com</a>
+    <div class="sign">With gratitude,<br><b>The CoDev Property team</b></div>
+  </div>
+
+  <div class="share">
+    <div class="lbl">Share the cheer</div>
+    <div class="btns">
+      <button type="button" class="sbtn native" id="sh-native" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share…</button>
+      <a class="sbtn wa" id="sh-wa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.6 15l-1.3 4.8 4.9-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-2.9.8.8-2.8-.2-.3A8.2 8.2 0 1112 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.6.1a6.7 6.7 0 01-2-1.2 7.4 7.4 0 01-1.4-1.7c-.1-.3 0-.4.1-.5l.4-.5.3-.5a.5.5 0 000-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3A2.9 2.9 0 006 8.9a5 5 0 001.1 2.7 11.5 11.5 0 004.4 3.9c.6.3 1.1.4 1.5.5a3.5 3.5 0 001.6.1c.5-.1 1.5-.6 1.7-1.2s.2-1.1.1-1.2-.2-.2-.5-.3z"/></svg>WhatsApp</a>
+      <a class="sbtn fb" id="sh-fb" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 10-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0022 12z"/></svg>Facebook</a>
+      <a class="sbtn x" id="sh-x" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M18.9 2H22l-7.3 8.3L23 22h-6.6l-5.2-6.8L5.3 22H2l7.8-8.9L1.5 2h6.8l4.7 6.2L18.9 2zm-1.2 18h1.8L7.4 3.9H5.5L17.7 20z"/></svg>X</a>
+      <a class="sbtn in" id="sh-in" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M4.98 3.5A2.5 2.5 0 002.5 6a2.5 2.5 0 002.48 2.5A2.5 2.5 0 007.5 6a2.5 2.5 0 00-2.52-2.5zM3 9h4v12H3zM9.5 9h3.8v1.7h.05c.53-1 1.82-2.05 3.75-2.05 4 0 4.75 2.63 4.75 6.05V21h-4v-5.35c0-1.28-.02-2.92-1.78-2.92-1.78 0-2.05 1.39-2.05 2.83V21h-4z"/></svg>LinkedIn</a>
+      <a class="sbtn tg" id="sh-tg" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M21.9 4.3l-3.3 15.6c-.25 1.1-.9 1.37-1.83.85l-5.05-3.72-2.44 2.35c-.27.27-.5.5-1 .5l.36-5.1L17.9 6.4c.4-.36-.09-.56-.62-.2L6.9 12.6l-4.98-1.56c-1.08-.34-1.1-1.08.23-1.6L20.5 2.73c.9-.33 1.69.2 1.4 1.57z"/></svg>Telegram</a>
+      <a class="sbtn" id="sh-mail" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</a>
+      <button type="button" class="sbtn" id="sh-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg><span id="copytxt">Copy link</span></button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  CoDev Property · Co-develop · Own · Build · <a href="https://codevproperty.com" target="_blank" rel="noopener">codevproperty.com</a>
+</footer>
+
+<script>
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var gifts = Array.prototype.slice.call(document.querySelectorAll('.gift'));
+  var opened = 0, finale = document.getElementById('finale'), hint = document.getElementById('hint');
+  gifts.forEach(function(g){
+    g.addEventListener('click', function(){
+      if(g.classList.contains('open')) return;
+      g.classList.add('open'); opened++;
+      if(hint && opened===1) hint.style.opacity='0';
+      if(opened===gifts.length){ finale.classList.add('show'); setTimeout(function(){ finale.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'}); }, 450); }
+    });
+  });
+  var url = location.href.split('#')[0];
+  var msg = '🎄 Merry Christmas from CoDev Property! A little something for you — tap to unwrap:';
+  var enc = encodeURIComponent;
+  document.getElementById('sh-wa').href  = 'https://wa.me/?text=' + enc(msg + ' ' + url);
+  document.getElementById('sh-fb').href  = 'https://www.facebook.com/sharer/sharer.php?u=' + enc(url);
+  document.getElementById('sh-x').href   = 'https://twitter.com/intent/tweet?text=' + enc(msg) + '&url=' + enc(url);
+  document.getElementById('sh-in').href  = 'https://www.linkedin.com/sharing/share-offsite/?url=' + enc(url);
+  document.getElementById('sh-tg').href  = 'https://t.me/share/url?url=' + enc(url) + '&text=' + enc(msg);
+  document.getElementById('sh-mail').href= 'mailto:?subject=' + enc('Merry Christmas from CoDev Property') + '&body=' + enc(msg + '\n\n' + url);
+  // Native share (mobile) — easiest "all platforms" option
+  var nb = document.getElementById('sh-native');
+  if(navigator.share){ nb.hidden=false; nb.addEventListener('click', function(){ navigator.share({title:'Merry Christmas from CoDev Property', text:msg, url:url}).catch(function(){}); }); }
+  var copyBtn = document.getElementById('sh-copy'), copytxt = document.getElementById('copytxt');
+  copyBtn.addEventListener('click', function(){
+    var done = function(){ copyBtn.classList.add('copied'); copytxt.textContent='Link copied!'; setTimeout(function(){copyBtn.classList.remove('copied');copytxt.textContent='Copy link';},1800); };
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done).catch(fallback); } else fallback();
+    function fallback(){ var t=document.createElement('input'); t.value=url; document.body.appendChild(t); t.select(); try{document.execCommand('copy');done();}catch(e){ copytxt.textContent=url; } t.remove(); }
+  });
+  var cv = document.getElementById('snow'), ctx = cv.getContext('2d'), W, H, flakes=[];
+  function size(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
+  size(); addEventListener('resize', size);
+  var N = Math.min(130, Math.round(innerWidth/12));
+  for(var i=0;i<N;i++) flakes.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.3+0.8,s:Math.random()*0.7+0.3,d:Math.random()*Math.PI*2});
+  function draw(){ ctx.clearRect(0,0,W,H);
+    for(var i=0;i<flakes.length;i++){ var f=flakes[i]; ctx.globalAlpha=0.55; ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fillStyle=i%7===0?'#d2a556':'#ffffff'; ctx.fill();
+      f.y+=f.s; f.x+=Math.sin(f.d)*0.4; f.d+=0.01; if(f.y>H+4){ f.y=-4; f.x=Math.random()*W; } }
+    requestAnimationFrame(draw);
+  }
+  if(!reduce) draw(); else { ctx.globalAlpha=0.5; for(var j=0;j<flakes.length;j++){ var g=flakes[j]; ctx.beginPath(); ctx.arc(g.x,g.y,g.r,0,Math.PI*2); ctx.fillStyle=j%7===0?'#d2a556':'#fff'; ctx.fill(); } }
+})();
+</script>
+</body>
+</html>

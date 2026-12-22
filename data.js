@@ -150,8 +150,8 @@ window.CODEV = (function () {
       title: 'Merry Christmas 2026',
       tag: 'Seasonal · Live',
       desc: 'Festive gift-unwrap thank-you microsite for clients, developers & partners.',
-      live: 'https://nubridgemd1.github.io/codevproperty-christmas/',
-      card: 'https://nubridgemd1.github.io/codevproperty-christmas/share-card.png',
+      live: 'https://codevproperty.com/christmas/',
+      card: 'https://codevproperty.com/christmas/share-card.png',
       msg: '🎄 Merry Christmas from CoDev Property! A little something for you — tap to unwrap:',
       emailSubject: 'Merry Christmas from CoDev Property 🎄',
       emailText: `Merry Christmas from CoDev Property 🎄
@@ -160,32 +160,32 @@ Wishing you a Merry Christmas and a prosperous new year — from all of us at Co
 
 Thank you for co-developing, reserving and dreaming with us this year. As a little thank-you, we've wrapped something festive for you:
 
-🎁 Unwrap your gift: https://nubridgemd1.github.io/codevproperty-christmas/
+🎁 Unwrap your gift: https://codevproperty.com/christmas/
 
 Heading into the new year, we're here to help you build wealth through property — verified co-development projects, assurance-backed documents, Capital City Estates and secure payments.
 
 Merry Christmas!
 The CoDev Property Team · Co-develop · Own · Build · codevproperty.com`,
       caps: {
-        whatsapp: '🎄 Merry Christmas from CoDev Property! A little something for you — tap to unwrap: https://nubridgemd1.github.io/codevproperty-christmas/',
+        whatsapp: '🎄 Merry Christmas from CoDev Property! A little something for you — tap to unwrap: https://codevproperty.com/christmas/',
         facebook: `🎄 Merry Christmas from the CoDev Property family! To everyone building wealth through property with us this year — thank you. We've wrapped a little festive gift for you. Tap to unwrap 🎁
-https://nubridgemd1.github.io/codevproperty-christmas/
+https://codevproperty.com/christmas/
 #CoDevProperty #MerryChristmas #RealEstate #PropertyInvestment`,
         x: `🎄 Merry Christmas from CoDev Property! A little gift for the people co-developing, owning & building with us. Tap to unwrap 🎁
-https://nubridgemd1.github.io/codevproperty-christmas/`,
+https://codevproperty.com/christmas/`,
         linkedin: `As 2026 closes, thank you to every investor, developer and partner who co-developed, reserved and built with CoDev Property this year. Wishing you a Merry Christmas and a prosperous new year — here's a little festive thank-you from our team. 🎄🎁
-https://nubridgemd1.github.io/codevproperty-christmas/`
+https://codevproperty.com/christmas/`
       },
       emailHtml: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><title>Merry Christmas from CoDev Property</title></head>
 <body style="margin:0;padding:0;background:#EEF2F6;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#EEF2F6;font-size:1px;line-height:1px;">Merry Christmas from all of us at CoDev Property — a little gift for you. 🎄</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF2F6;"><tr><td align="center" style="padding:26px 14px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;background:#FFFFFF;border-radius:18px;overflow:hidden;border:1px solid #DCE4EC;font-family:Arial,Helvetica,sans-serif;">
-<tr><td align="center" style="padding:26px 24px 16px;background:#FFFFFF;"><img src="https://nubridgemd1.github.io/codevproperty-christmas/logo.png" width="230" alt="CoDev — Property Co-Development" style="display:block;width:230px;max-width:72%;height:auto;border:0;"></td></tr>
+<tr><td align="center" style="padding:26px 24px 16px;background:#FFFFFF;"><img src="https://codevproperty.com/christmas/logo.png" width="230" alt="CoDev — Property Co-Development" style="display:block;width:230px;max-width:72%;height:auto;border:0;"></td></tr>
 <tr><td align="center" bgcolor="#0F2233" style="background:#0F2233;background:linear-gradient(135deg,#1D4063 0%,#0F2233 55%,#07131F 100%);padding:34px 26px;border-top:3px solid #C79A4F;border-bottom:3px solid #C79A4F;"><div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:4px;color:#E2C182;text-transform:uppercase;font-weight:bold;">🎄&nbsp;&nbsp;Merry Christmas&nbsp;&nbsp;❄️</div><div style="font-family:Georgia,serif;font-size:40px;line-height:1.15;color:#FFFFFF;margin-top:10px;font-weight:bold;">A gift for you.</div><div style="font-family:Georgia,serif;font-style:italic;font-size:17px;color:#E2C182;margin-top:8px;">From our family to yours.</div></td></tr>
 <tr><td style="padding:34px 40px 10px;background:#FFFFFF;"><div style="font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:2.5px;color:#B5892F;text-transform:uppercase;font-weight:bold;text-align:center;">Season's greetings</div><p style="font-family:Georgia,serif;font-size:20px;line-height:1.6;color:#1b2a3a;text-align:center;margin:14px 0 0;">Wishing you a <b style="color:#2F7D5B;">Merry Christmas</b> and a prosperous new year — from all of us at <b style="color:#0F2233;">CoDev Property</b>.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.7;color:#44566a;text-align:center;margin:16px 0 0;">Thank you for co-developing, reserving and dreaming with us this year. As a little thank-you, we've wrapped something festive for you — tap below to unwrap it.</p></td></tr>
-<tr><td align="center" style="padding:24px 40px 6px;background:#FFFFFF;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#B5892F" style="border-radius:40px;background:#B5892F;background:linear-gradient(135deg,#D2A556 0%,#A9782F 100%);"><a href="https://nubridgemd1.github.io/codevproperty-christmas/" style="display:inline-block;padding:15px 40px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#1B1405;text-decoration:none;border-radius:40px;letter-spacing:.3px;">🎁&nbsp; Unwrap your gift</a></td></tr></table></td></tr>
-<tr><td align="center" style="padding:20px 40px 8px;background:#FFFFFF;"><a href="https://nubridgemd1.github.io/codevproperty-christmas/"><img src="https://nubridgemd1.github.io/codevproperty-christmas/share-card.png" width="520" alt="Merry Christmas from CoDev Property" style="display:block;width:100%;max-width:520px;height:auto;border:3px solid #C79A4F;border-radius:14px;"></a></td></tr>
+<tr><td align="center" style="padding:24px 40px 6px;background:#FFFFFF;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#B5892F" style="border-radius:40px;background:#B5892F;background:linear-gradient(135deg,#D2A556 0%,#A9782F 100%);"><a href="https://codevproperty.com/christmas/" style="display:inline-block;padding:15px 40px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#1B1405;text-decoration:none;border-radius:40px;letter-spacing:.3px;">🎁&nbsp; Unwrap your gift</a></td></tr></table></td></tr>
+<tr><td align="center" style="padding:20px 40px 8px;background:#FFFFFF;"><a href="https://codevproperty.com/christmas/"><img src="https://codevproperty.com/christmas/share-card.png" width="520" alt="Merry Christmas from CoDev Property" style="display:block;width:100%;max-width:520px;height:auto;border:3px solid #C79A4F;border-radius:14px;"></a></td></tr>
 <tr><td style="padding:8px 40px 4px;background:#FFFFFF;"><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.7;color:#6b7c90;text-align:center;margin:0;">Heading into the new year, we're here to help you build wealth through property — verified co-development projects, assurance-backed documents, Capital City Estates and secure payments, all in one place.</p></td></tr>
 <tr><td align="center" style="padding:14px 40px 30px;background:#FFFFFF;"><p style="font-family:Georgia,serif;font-size:18px;color:#2F7D5B;margin:0;font-weight:bold;">Merry Christmas!</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#44566a;margin:6px 0 0;">Warmly,<br><b style="color:#0F2233;">The CoDev Property Team</b> · <span style="color:#B5892F;">Co-develop · Own · Build</span></p></td></tr>
 <tr><td align="center" bgcolor="#0F2233" style="background:#0F2233;padding:22px 30px;"><div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#b9cadb;line-height:1.7;"><a href="https://codevproperty.com" style="color:#ffffff;text-decoration:none;">codevproperty.com</a> &nbsp;·&nbsp; <a href="https://facebook.com/codevproperty" style="color:#ffffff;text-decoration:none;">@codevproperty</a></div><div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#7f98b0;margin-top:8px;">© 2026 CoDev Property · Sent with warm wishes to our co-development community.</div></td></tr>
