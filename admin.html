@@ -15,8 +15,9 @@
 <style>
   body{background:var(--soft)}
   .adminbar{background:var(--navy);color:#fff}.adminbar .logo{border-color:var(--bronze2);color:#fff}.adminbar .brand b{color:#fff}
-  .tabs{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:4px;width:max-content}
-  .tab{padding:8px 16px;border-radius:8px;font-weight:600;font-size:14px;color:var(--ink2);cursor:pointer;border:none;background:none}
+  .tabs{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:4px;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:8px 16px;border-radius:8px;font-weight:600;font-size:14px;color:var(--ink2);cursor:pointer;border:none;background:none;white-space:nowrap;flex:0 0 auto}
   .tab.active{background:var(--navy);color:#fff}
   .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
   .stat .n{font-family:'Fraunces',serif;font-size:26px;color:var(--navy)}.stat .l{font-size:12px;color:var(--ink2);margin-top:2px}
